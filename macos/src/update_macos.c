@@ -19,6 +19,7 @@
 #include <mach-o/dyld.h>
 #include <signal.h>
 #include <spawn.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +40,23 @@ static int run(const char *const argv[])
     pid_t pid;
     int st = 0;
     if (posix_spawn(&pid, argv[0], NULL, NULL, (char *const *)argv, environ) != 0) return -1;
+    while (waitpid(pid, &st, 0) < 0) {
+        if (errno != EINTR) return -1;
+    }
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+/* Like run(), with the program's standard output written to the file out. */
+static int run_to(const char *const argv[], const char *out)
+{
+    pid_t pid;
+    int st = 0, rc;
+    posix_spawn_file_actions_t fa;
+    if (posix_spawn_file_actions_init(&fa) != 0) return -1;
+    (void)posix_spawn_file_actions_addopen(&fa, 1, out, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    rc = posix_spawn(&pid, argv[0], &fa, NULL, (char *const *)argv, environ);
+    (void)posix_spawn_file_actions_destroy(&fa);
+    if (rc != 0) return -1;
     while (waitpid(pid, &st, 0) < 0) {
         if (errno != EINTR) return -1;
     }
@@ -72,9 +90,9 @@ int bs_upd_plat_tempdir(char *out, size_t cap)
 int bs_upd_plat_fetch(const char *url, const char *dest, char **mem, size_t *len, size_t max,
                       char sha_out[65], char *err, size_t errlen)
 {
-    char tmpdir[PATH_MAX], tmpfile[PATH_MAX + 32], maxs[32], ua[48];
+    char tmpdir[PATH_MAX], tmpfile[PATH_MAX + 32], maxs[32], ua[48], codefile[PATH_MAX + 64];
     const char *out = dest;
-    int code;
+    int code, http = 0;
     if (strncmp(url, "https://", 8u) != 0) { set_err(err, errlen, "only HTTPS addresses are used"); return -1; }
     if (dest == NULL) {
         if (bs_upd_plat_tempdir(tmpdir, sizeof(tmpdir)) != 0) { set_err(err, errlen, "cannot create a temporary folder"); return -1; }
@@ -84,15 +102,25 @@ int bs_upd_plat_fetch(const char *url, const char *dest, char **mem, size_t *len
     (void)snprintf(maxs, sizeof(maxs), "%lu", (unsigned long)max);
     (void)snprintf(ua, sizeof(ua), "Bussola/%s (macOS)", BUSSOLA_VERSION);
     {
-        const char *argv[] = { "/usr/bin/curl", "--fail", "--silent", "--location",
+        /* No --fail: newer curl reports an HTTP error with varying exit codes
+         * (22, or 56 over HTTP/2), so the status is written out and checked here. */
+        const char *argv[] = { "/usr/bin/curl", "--silent", "--location",
                                "--proto", "=https", "--proto-redir", "=https", "--max-time", "300",
                                "--connect-timeout", "15", "--max-filesize", maxs, "--user-agent", ua,
-                               "--output", out, url, NULL };
-        code = run(argv);
+                               "--write-out", "%{http_code}", "--output", out, url, NULL };
+        FILE *cf;
+        (void)snprintf(codefile, sizeof(codefile), "%s.status", out);
+        code = run_to(argv, codefile);
+        cf = fopen(codefile, "r");
+        if (cf != NULL) { if (fscanf(cf, "%d", &http) != 1) http = 0; fclose(cf); }
+        (void)remove(codefile);
     }
-    if (code != 0) {
-        set_err(err, errlen, code < 0 ? "cannot start /usr/bin/curl" : curl_reason(code));
-        if (dest == NULL) { (void)remove(tmpfile); (void)rmdir(tmpdir); }
+    if (code != 0 || http != 200) {
+        if (code < 0) set_err(err, errlen, "cannot start /usr/bin/curl");
+        else if (code == 0 && http == 404) set_err(err, errlen, "no release has been published on GitHub yet");
+        else if (code == 0 && err != NULL && errlen > 0u) (void)snprintf(err, errlen, "GitHub answered HTTP %d", http);
+        else if (err != NULL && errlen > 0u) (void)snprintf(err, errlen, "%s (curl exit code %d)", curl_reason(code), code);
+        if (dest == NULL) { (void)remove(tmpfile); (void)rmdir(tmpdir); } else (void)remove(dest);
         return -1;
     }
     if (sha_out != NULL && bs_sha256_file_hex(out, sha_out) != 0) {

@@ -77,6 +77,15 @@ case "$DEST" in
     exit 0 ;;
 esac
 
+# A running copy must quit first: replacing the files of a signed program
+# while it runs makes macOS stop it ("quit unexpectedly").
+if pgrep -x Bussola >/dev/null 2>&1; then
+  echo "Closing the running Bussola before replacing it..."
+  osascript -e 'quit app "Bussola"' >/dev/null 2>&1 || true
+  n=0
+  while pgrep -x Bussola >/dev/null 2>&1 && [ $n -lt 50 ]; do sleep 0.1; n=$((n+1)); done
+  pkill -x Bussola 2>/dev/null || true
+fi
 SUDO=""
 if [ -d "$DEST" ] && [ ! -w "$DEST" ]; then SUDO="sudo"; fi
 $SUDO mkdir -p "$DEST"
