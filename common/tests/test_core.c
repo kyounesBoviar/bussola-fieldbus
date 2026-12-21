@@ -4,6 +4,8 @@
  * Application Protocol V1.1b3 (request layouts). */
 #include "../include/bussola.h"
 #include "../core/registry/json.h"
+#include "../../app/update/update.h"
+#include "../../app/update/sha256.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -160,6 +162,39 @@ static void test_catalog(void)
     CHECK(bs_cat_family("can") != NULL && bs_cat_family("can")->available == 0, "CAN planned");
 }
 
+static void test_update(void)
+{
+    char h[65];
+    bs_upd_info_t u;
+    char err[200];
+    const char *ok =
+        "{\"format\":\"bussola-release/1\",\"version\":\"0.3.1\",\"notes\":\"fixes\","
+        "\"targets\":{\"windows-x64\":{\"files\":[{\"name\":\"Bussola-0.3.1-windows-x64.exe\","
+        "\"install_as\":\"Bussola.exe\",\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}]}}}";
+    const char *bad_name =
+        "{\"format\":\"bussola-release/1\",\"version\":\"0.3.1\",\"targets\":{\"windows-x64\":{\"files\":"
+        "[{\"name\":\"../evil.exe\",\"install_as\":\"Bussola.exe\",\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}]}}}";
+    const char *bad_target =
+        "{\"format\":\"bussola-release/1\",\"version\":\"0.3.1\",\"targets\":{\"windows-x64\":{\"files\":"
+        "[{\"name\":\"x.exe\",\"install_as\":\"C:\\\\Windows\\\\x.exe\",\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}]}}}";
+    /* FIPS 180-4 examples */
+    bs_sha256_hex("abc", 3u, h);
+    CHECK(strcmp(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") == 0, "SHA-256 of abc");
+    bs_sha256_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", 56u, h);
+    CHECK(strcmp(h, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1") == 0, "SHA-256 of the 448-bit message");
+    bs_sha256_hex("", 0u, h);
+    CHECK(strcmp(h, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") == 0, "SHA-256 of nothing");
+    CHECK(bs_upd_compare("0.10.0", "0.9.9") > 0, "0.10.0 is newer than 0.9.9");
+    CHECK(bs_upd_compare("0.2.0", "0.2.0") == 0, "same version");
+    CHECK(bs_upd_compare("0.2", "0.2.1") < 0, "0.2 is older than 0.2.1");
+    CHECK(bs_upd_parse(ok, strlen(ok), "windows-x64", &u, err, sizeof(err)) == 0 && u.n_files == 1 &&
+          strcmp(u.files[0].url, "https://github.com/" BS_UPD_REPO "/releases/download/v0.3.1/Bussola-0.3.1-windows-x64.exe") == 0,
+          "manifest parsed, address built from the fixed repository");
+    CHECK(bs_upd_parse(ok, strlen(ok), "macos-arm64", &u, err, sizeof(err)) != 0, "missing target refused");
+    CHECK(bs_upd_parse(bad_name, strlen(bad_name), "windows-x64", &u, err, sizeof(err)) != 0, "file name with a path refused");
+    CHECK(bs_upd_parse(bad_target, strlen(bad_target), "windows-x64", &u, err, sizeof(err)) != 0, "install location outside the program refused");
+}
+
 int main(void)
 {
     test_crc();
@@ -169,6 +204,7 @@ int main(void)
     test_json();
     test_dut();
     test_catalog();
+    test_update();
     printf("%d checks, %d failures\n", checks, failures);
     if (failures == 0) printf("all tests passed\n");
     return failures == 0 ? 0 : 1;

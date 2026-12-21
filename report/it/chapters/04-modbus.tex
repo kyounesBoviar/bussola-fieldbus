@@ -32,7 +32,7 @@ le tre varianti.
 
 \begin{table}[ht]
 \centering\small
-\caption{Funzioni implementate nella versione 0.1.0 \cite{modbus-app-2012}.}
+\caption{Funzioni implementate nella versione 0.2.0 \cite{modbus-app-2012}.}
 \begin{tabularx}{\textwidth}{@{}llXl@{}}
 \toprule
 Codice & Nome & Limiti & Paragrafo \\
@@ -145,7 +145,7 @@ $6 + \text{lunghezza}$ byte; \code{tcp\_decode} accetta solo
 l'identificativo di transazione che ha inviato. Un dispositivo raggiunto
 direttamente usa l'unità 255; dietro un gateway l'unità è l'indirizzo
 seriale. La connessione resta aperta, con TCP\_NODELAY e SO\_KEEPALIVE
-impostati, come raccomanda la guida. La versione 0.1.0 invia una richiesta
+impostati, come raccomanda la guida. La versione 0.2.0 invia una richiesta
 alla volta.
 
 \section{Cosa dicono le misure su queste scelte}
@@ -184,5 +184,5 @@ Un'alternativa più leggera e non normata aggiunge un codice di autenticazione
 Chaskey-12 e un contatore, con l'8,7\,\% di sovraccarico al carico utile
 massimo \cite{katulic-2023}. Entrambi gli studi concordano che i sistemi di
 automazione hanno bisogno di integrità e autenticità più che di riservatezza.
-La versione 0.1.0 non implementa TLS; è indicato tra gli sviluppi futuri del
+La versione 0.2.0 non implementa TLS; è indicato tra gli sviluppi futuri del
 collegamento TCP.

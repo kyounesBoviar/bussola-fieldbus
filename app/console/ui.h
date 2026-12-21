@@ -7,7 +7,7 @@
 
 #include <stddef.h>
 
-#include "../include/bussola.h"
+#include "../../common/include/bussola.h"
 
 #define UI_WIDTH 78
 

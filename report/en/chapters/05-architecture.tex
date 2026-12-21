@@ -14,7 +14,7 @@ the system folders \file{macos/}, \file{linux/} and \file{windows/} know the ope
 \end{figure}
 
 \begin{lstlisting}[style=bssh]
-windows/src/  linux/src/  macos/src/    serial, net, enum, sys, files (one set per system)
+windows/src/  linux/src/  macos/src/    serial, net, enum, sys, files, update (one set per system)
 windows/  linux/  macos/                build, install and package scripts per system
 common/include/      bussola.h (public), bs_version.h
 common/core/util/    error codes and their text
@@ -26,13 +26,20 @@ common/core/registry/ devices under test: model, JSON reader, files
 common/families/     modbus/ (common/ rtu/ ascii/ tcp/); terminal/ monitor/ can/ planned
 common/discovery/    ports.c (listing), identify.c (identification)
 common/platform/     platform.h: the contract each system folder fulfils
-common/cli/          console interface
 common/tests/        unit tests, end-to-end tests, simulator
+app/console/         console program, linked with the core library
+app/gui/             window program: sokol + Nuklear, bus worker thread
+app/update/          update check and install (manifest, SHA-256, versions)
+third_party/         sokol, Nuklear, Inter font, with their licences
 report/              this report, en/ and it/
 \end{lstlisting}
 
-In the rest of this report, paths of shared code (\file{core/}, \file{families/},
-\file{discovery/}, \file{cli/}, \file{tests/}) are under \file{common/}.
+The build scripts compile \file{common/} and the system's \file{src/} into one
+static library, \file{libbussola.a}: the core. The programs in \file{app/}
+are linked with it and never reach the operating system except through it
+or through the update layer. In the rest of this report, paths of shared code
+(\file{core/}, \file{families/}, \file{discovery/}, \file{tests/}) are under
+\file{common/}.
 
 \section{Objects in C}
 
@@ -56,7 +63,7 @@ catalog (\code{bs\_cat\_families}, \code{bs\_cat\_protocols},
 the answer. A family has an \code{available} flag, so planned families are
 shown but not selectable. A medium carries its topology, limits, source and
 drawing. The tables are compiled in; loading families as run-time plug-ins
-was left out of version 0.1.0 because it would add a binary interface to keep
+was left out of version 0.2.0 because it would add a binary interface to keep
 stable on three systems.
 
 \section{The session}
@@ -114,6 +121,81 @@ accepts, the delay between requests, timeout, silence and retries. A device
 file can come from another person, so the reader treats it as untrusted: at
 most 64\,KB, depth 8, strings of 512 bytes, every number clamped to its valid
 range, and file names built from letters, digits and hyphens only.
+
+\section{The window program}
+\label{sec:gui}
+
+The window program (\file{app/gui}) uses two small C libraries kept in
+\file{third_party/}: sokol \cite{sokol} opens the window and draws through
+the system's own graphics interface (Metal on macOS, Direct3D~11 on Windows,
+OpenGL on Linux), and Nuklear \cite{nuklear} draws the controls. Both are
+single headers with permissive licences and no dependencies, so the program
+stays one file built by the same scripts, with no installer and no runtime.
+Nuklear redraws the whole interface every frame from the program's state
+(an ``immediate mode'' interface): there is no second copy of the state in
+widgets to keep in step.
+
+Communication never runs on the drawing thread. A worker thread
+(\path{app/gui/worker.c}) owns the link, the session and the Modbus object;
+the window posts commands to it (connect, read, write, raw frame, identify,
+disconnect) and copies its results under a mutex once per frame. A device
+that stops answering therefore slows nothing but its own requests, and an
+input/output error on the port (an adapter pulled out) makes the worker
+close the link and report it, instead of stopping the program. Threads and
+mutexes come from the platform layer (\file{platform.h}): POSIX threads on
+macOS and Linux, \code{CreateThread} and critical sections on Windows.
+
+\section{Updates}
+\label{sec:updates}
+
+A program used on the bench is fixed often; reinstalling it each time is
+the step people skip. Bussola therefore checks GitHub for a newer release
+and replaces itself on request. The design follows the threats listed by
+\citet{samuel-2010} for update systems, within what a small project can
+keep:
+
+\begin{itemize}
+\item \textbf{Fixed source.} The repository is compiled into the program.
+  It reads one file, \path{bussola-latest.json}, from the repository's
+  latest release, and builds each download address itself from the
+  repository, the version and a file name restricted to letters, digits and
+  \code{.-\_}. The manifest cannot send it to another host or path.
+\item \textbf{Transport.} HTTPS only, redirects included, with the system's
+  certificate store: Apple's \path{/usr/bin/curl} on macOS, WinHTTP with
+  TLS~1.2 or 1.3 \cite{rfc8446} on Windows.
+\item \textbf{Integrity.} Each file must match the SHA-256 \cite{fips-180-4}
+  given in the manifest before anything is replaced, and installs only under
+  a fixed name. Sizes are capped (manifest 64~KB, file 200~MB).
+\item \textbf{Versions.} Versions follow \code{MAJOR.MINOR.PATCH}
+  \cite{semver}; only a higher version is offered, so an old release cannot be
+  pushed back as an ``update''.
+\item \textbf{No elevation.} Only a copy the user can write is replaced:
+  \path{~/Applications/Bussola.app} on macOS, a folder of the
+  user's on Windows. Otherwise the program explains why and opens the
+  release page.
+\end{itemize}
+
+On macOS the program unpacks the new \file{Bussola.app} with \code{ditto},
+starts a short script that waits for it to quit, swaps the two bundles and
+opens the new one. On Windows a running program may be renamed but not
+overwritten, so \file{Bussola.exe} is renamed \file{Bussola.exe.old}, the new
+file takes its place and is started; the old one is deleted at the next
+start. On Linux the program only checks, and the update is a new
+\file{.deb} or \file{.tar.gz}.
+
+The limit is stated plainly: the checksums are published by the same
+release as the files, so they detect a damaged or substituted download, not
+an attacker who controls the repository. \citet{samuel-2010} show that the
+defence is a signature by keys held outside the server; signing the
+manifest with an offline Ed25519 key is the next step
+(Chapter~\ref{ch:future}).
+
+Releases are produced by GitHub's own runners when a version tag is pushed
+(\path{.github/workflows/release.yml}): the tag must equal the version in
+\file{bs_version.h}; macOS, Windows and Linux are built from that source;
+the manifest and \file{SHA256SUMS.txt} are written by
+\file{scripts/make-manifest.py}; and only the final job may write to the
+repository. The steps are in \file{docs/RELEASING.md}.
 
 \section{Memory}
 

@@ -31,7 +31,7 @@ three variants.
 
 \begin{table}[ht]
 \centering\small
-\caption{Functions implemented in version 0.1.0 \cite{modbus-app-2012}.}
+\caption{Functions implemented in version 0.2.0 \cite{modbus-app-2012}.}
 \begin{tabularx}{\textwidth}{@{}llXl@{}}
 \toprule
 Code & Name & Limits & Clause \\
@@ -139,7 +139,7 @@ and waits for exactly $6 + \text{length}$ bytes; \code{tcp\_decode} accepts
 only the transaction identifier it sent. A device reached directly uses unit
 255; behind a gateway the unit is the serial address. The connection stays
 open, with TCP\_NODELAY and SO\_KEEPALIVE set, as the guide recommends.
-Version 0.1.0 sends one request at a time.
+Version 0.2.0 sends one request at a time.
 
 \section{What measurements say about these choices}
 \label{sec:measured}
@@ -175,5 +175,5 @@ ephemeral keys and client authentication took 1.5\,s on an ESP32-C3
 \cite{ferst-2025}. A lighter, non-standard alternative appends a Chaskey-12
 message authentication code and a counter, with 8.7\,\% overhead at maximum
 payload \cite{katulic-2023}. Both studies agree that automation systems need
-integrity and authenticity more than confidentiality. Version 0.1.0 does not
+integrity and authenticity more than confidentiality. Version 0.2.0 does not
 implement TLS; it is listed as future work for the TCP link.

@@ -4,7 +4,7 @@
 \section{Prove unitarie}
 \textit{Codice: \code{tests/test\_core.c}; si eseguono sui tre sistemi.}
 
-62 controlli, tutti superati il 21 dicembre 2026:
+72 controlli, tutti superati il 22 dicembre 2026:
 \begin{itemize}
   \item CRC-16/MODBUS: valore di verifica \code{0x4B37} \cite{reveng-catalogue};
     \code{02 07} dà \code{0x1241}; \code{02 03 00 00 00 01} dà \code{0x3984},
@@ -22,6 +22,11 @@
     formato estraneo rifiutato, nomi di file sicuri anche con un tentativo di
     uscire dalla cartella.
   \item Catalogo: tre protocolli Modbus, quattro mezzi TCP, CAN prevista.
+  \item Aggiornamenti: SHA-256 degli esempi di FIPS 180-4 (\code{abc}, il
+    messaggio di 448 bit, l'ingresso vuoto) \cite{fips-180-4}; confronto di
+    versioni; un manifest letto con l'indirizzo costruito dal repository
+    fisso; un sistema mancante, un nome di file con \code{../} e un nome di
+    installazione sconosciuto rifiutati.
 \end{itemize}
 
 \section{Prove end-to-end}
@@ -50,6 +55,22 @@ POSIX stretta. Su GitHub l'integrazione continua
 (\file{.github/workflows/build.yml}) compila e prova su macchine Linux, Windows
 (compilatore Microsoft) e macOS a ogni push e conserva per 30 giorni il
 pacchetto di ogni sistema.
+
+\section{Programma a finestra}
+
+Il 22 dicembre 2026 il programma a finestra è stato eseguito su Linux in un
+display virtuale contro il simulatore: vista iniziale, elenco dei
+dispositivi, connessione, interrogazione con valori che cambiano, grafico
+dell'andamento, traccia e statistiche, scrittura di un valore e sua
+rilettura, modulo del nuovo dispositivo, errore mostrato quando la porta
+scompare, e vista degli aggiornamenti, che ha indicato, come previsto, che
+nessuna release era ancora pubblicata. La versione Windows del programma a
+finestra e dell'aggiornamento si compila senza avvisi (MinGW-w64) e usa solo
+librerie di sistema; non è ancora stata eseguita su Windows. Il programma a
+finestra e l'aggiornamento per macOS si compilano per la prima volta con
+\file{macos/build.sh gui} e nell'integrazione continua; il flusso di
+aggiornamento si verifica pubblicando due versioni in successione
+(\file{docs/RELEASING.md}).
 
 \section{Piano di prova al banco}
 

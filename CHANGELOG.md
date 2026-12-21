@@ -1,6 +1,23 @@
 # Changelog
 
-## 0.1.0, layout of 21 December 2026
+## 0.2.0
+
+- Window program with the Bussola logo, for macOS (Apple Silicon) and
+  Windows (64-bit); Linux builds it too. Saved devices are listed by family;
+  connect, read and write registers, poll them, plot a trend, send raw
+  frames, see the trace and statistics, create and identify new devices.
+- Updates from GitHub: the program checks the latest release, shows its
+  notes, downloads the files of its own system, checks each one's SHA-256
+  and replaces itself, then restarts. Check by hand, or at every start.
+- Bus work runs on its own thread, so the window never freezes; a lost port
+  disconnects with a message instead of stopping the program.
+- Code split: `common/` is the core library only; programs are in `app/`
+  (`console/`, `gui/`, `update/`); third-party code in `third_party/`.
+- Releases are built and published by GitHub when a version tag is pushed
+  (docs/RELEASING.md).
+- Simulator: register 90 oscillates, register 91 counts.
+
+## 0.1.1 - layout of 21 December 2026
 
 - One folder per system: `windows/`, `linux/`, `macos/`, each with `src/`,
   build, install and package scripts; shared code moved to `common/`.
@@ -9,6 +26,10 @@
 - GitHub builds keep each system's download for 30 days.
 - macOS: the test simulator defines `_DARWIN_C_SOURCE` (`cfmakeraw`).
 - Logo and icon in `assets/logo/`.
+- macOS: Bussola.app with the icon, in Spotlight, Launchpad and the Dock
+  (`macos/make-app.sh`; installed by `install.sh` and the `.pkg`).
+- Console screens fit 78 columns (home folder shown as ~); the macOS app
+  opens a 100 x 34 Terminal window titled Bussola.
 - Port list: system serial ports (Bluetooth, debug, Wi-Fi debug) marked not
   usable; network list shows IPv4 on real interfaces only, without VPN
   tunnels, bridges or IPv6 link-local addresses.

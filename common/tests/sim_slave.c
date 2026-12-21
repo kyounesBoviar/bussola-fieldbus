@@ -21,7 +21,7 @@ int main(int argc, char **argv)
         return 1;
     }
     printf("Simulated Modbus %s device, unit %d, on: %s\n", ascii ? "ASCII" : "RTU", unit, path);
-    printf("Registers 0..99; 0 = unit, 51 = 8400, 60-61 = 1.0f. Ctrl+C to stop.\n");
+    printf("Registers 0..99; 0 = unit, 51 = 8400, 60-61 = 1.0f, 90 = oscillating, 91 = counter. Ctrl+C to stop.\n");
     fflush(stdout);
     sim_serve_serial(fd, (uint8_t)unit, ascii);
     return 0;

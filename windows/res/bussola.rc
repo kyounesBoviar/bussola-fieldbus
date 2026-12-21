@@ -1,0 +1,35 @@
+/* bussola.rc - Windows resources: the icon shown by Explorer, the taskbar
+ * and Alt+Tab, and the version shown in the file's Properties. */
+#include <winver.h>
+#include "../../common/include/bs_version.h"
+1 ICON "../../assets/logo/bussola.ico"
+1 24 "Bussola.exe.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     BUSSOLA_VERSION_MAJOR,BUSSOLA_VERSION_MINOR,BUSSOLA_VERSION_PATCH,0
+PRODUCTVERSION  BUSSOLA_VERSION_MAJOR,BUSSOLA_VERSION_MINOR,BUSSOLA_VERSION_PATCH,0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName",      "The Bussola authors"
+      VALUE "FileDescription",  "Bussola - bench tool for fieldbus devices"
+      VALUE "FileVersion",      BUSSOLA_VERSION
+      VALUE "InternalName",     "Bussola"
+      VALUE "LegalCopyright",   "MIT licence"
+      VALUE "OriginalFilename", "Bussola.exe"
+      VALUE "ProductName",      "Bussola"
+      VALUE "ProductVersion",   BUSSOLA_VERSION
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -14,7 +14,7 @@ solo le cartelle di sistema \file{macos/}, \file{linux/} e \file{windows/} conos
 \end{figure}
 
 \begin{lstlisting}[style=bssh]
-windows/src/  linux/src/  macos/src/    serial, net, enum, sys, files (una serie per sistema)
+windows/src/  linux/src/  macos/src/    serial, net, enum, sys, files, update (una serie per sistema)
 windows/  linux/  macos/                script di compilazione, installazione e pacchetto per sistema
 common/include/      bussola.h (public), bs_version.h
 common/core/util/    codici di errore e loro testo
@@ -26,13 +26,20 @@ common/core/registry/ dispositivi in prova: modello, lettore JSON, file
 common/families/     modbus/ (common/ rtu/ ascii/ tcp/); terminal/ monitor/ can/ previste
 common/discovery/    ports.c (elenco), identify.c (identificazione)
 common/platform/     platform.h: il contratto che ogni cartella di sistema rispetta
-common/cli/          interfaccia console
 common/tests/        prove unitarie, prove end-to-end, simulatore
+app/console/         programma console, collegato alla libreria del nucleo
+app/gui/             programma a finestra: sokol + Nuklear, thread del bus
+app/update/          controllo e installazione degli aggiornamenti (manifest, SHA-256, versioni)
+third_party/         sokol, Nuklear, font Inter, con le loro licenze
 report/              questa relazione, en/ e it/
 \end{lstlisting}
 
-Nel resto della relazione i percorsi del codice comune (\file{core/}, \file{families/},
-\file{discovery/}, \file{cli/}, \file{tests/}) si trovano in \file{common/}.
+Gli script di compilazione riuniscono \file{common/} e la cartella \file{src/}
+del sistema in una sola libreria statica, \file{libbussola.a}: il nucleo. I
+programmi in \file{app/} sono collegati a essa e raggiungono il sistema
+operativo solo attraverso il nucleo o il livello di aggiornamento. Nel resto
+della relazione i percorsi del codice comune (\file{core/}, \file{families/},
+\file{discovery/}, \file{tests/}) si trovano in \file{common/}.
 
 \section{Oggetti in C}
 
@@ -57,7 +64,7 @@ risposta. Una famiglia ha un indicatore \code{available}, così le famiglie
 previste sono mostrate ma non selezionabili. Un mezzo porta con sé topologia,
 limiti, fonte e disegno. Le tabelle sono compilate nel programma; il
 caricamento delle famiglie come plug-in a tempo di esecuzione è stato escluso
-dalla versione 0.1.0 perché aggiungerebbe un'interfaccia binaria da mantenere
+dalla versione 0.2.0 perché aggiungerebbe un'interfaccia binaria da mantenere
 stabile su tre sistemi.
 
 \section{La sessione}
@@ -119,6 +126,83 @@ un'altra persona, quindi il lettore lo tratta come non fidato: al massimo
 64\,KB, profondità 8, stringhe di 512 byte, ogni numero riportato nel suo
 intervallo valido, e nomi di file costruiti solo con lettere, cifre e
 trattini.
+
+\section{Il programma a finestra}
+\label{sec:gui}
+
+Il programma a finestra (\file{app/gui}) usa due piccole librerie C tenute in
+\file{third_party/}: sokol \cite{sokol} apre la finestra e disegna con
+l'interfaccia grafica del sistema (Metal su macOS, Direct3D~11 su Windows,
+OpenGL su Linux) e Nuklear \cite{nuklear} disegna i controlli. Sono entrambe
+un solo header, con licenze permissive e senza dipendenze, perciò il
+programma resta un solo file prodotto dagli stessi script, senza installatore
+né runtime. Nuklear ridisegna l'intera interfaccia a ogni fotogramma a
+partire dallo stato del programma (interfaccia ``immediate mode''): non esiste
+una seconda copia dello stato nei controlli da tenere allineata.
+
+La comunicazione non gira mai nel thread che disegna. Un thread di lavoro
+(\path{app/gui/worker.c}) possiede il collegamento, la sessione e l'oggetto
+Modbus; la finestra gli invia comandi (connetti, leggi, scrivi, trama
+grezza, identifica, disconnetti) e copia i risultati sotto un mutex una volta
+per fotogramma. Un dispositivo che non risponde rallenta quindi solo le
+proprie richieste, e un errore di ingresso/uscita sulla porta (un adattatore
+staccato) fa chiudere il collegamento al thread, che lo segnala, invece di
+fermare il programma. Thread e mutex vengono dal livello di piattaforma
+(\file{platform.h}): thread POSIX su macOS e Linux, \code{CreateThread} e
+sezioni critiche su Windows.
+
+\section{Aggiornamenti}
+\label{sec:updates}
+
+Un programma usato al banco viene corretto spesso; reinstallarlo ogni volta
+è il passaggio che si salta. Bussola controlla quindi su GitHub se esiste una
+versione più recente e si sostituisce su richiesta. Il progetto segue le
+minacce elencate da \citet{samuel-2010} per i sistemi di aggiornamento, nei
+limiti di ciò che un piccolo progetto può mantenere:
+
+\begin{itemize}
+\item \textbf{Fonte fissa.} Il repository è compilato nel programma, che
+  legge un solo file, \path{bussola-latest.json}, dall'ultima release e
+  costruisce da sé ogni indirizzo di scaricamento dal repository, dalla
+  versione e da un nome di file limitato a lettere, cifre e \code{.-\_}. Il
+  manifest non può indirizzarlo verso un altro host o percorso.
+\item \textbf{Trasporto.} Solo HTTPS, anche nei reindirizzamenti, con i
+  certificati del sistema: \path{/usr/bin/curl} di Apple su macOS, WinHTTP
+  con TLS~1.2 o 1.3 \cite{rfc8446} su Windows.
+\item \textbf{Integrità.} Ogni file deve corrispondere allo SHA-256
+  \cite{fips-180-4} indicato nel manifest prima di sostituire qualcosa, e si
+  installa solo con un nome fisso. Le dimensioni sono limitate (manifest
+  64~KB, file 200~MB).
+\item \textbf{Versioni.} Le versioni seguono \code{MAJOR.MINOR.PATCH}
+  \cite{semver}; viene proposta solo una versione più alta, così una release
+  vecchia non può tornare come ``aggiornamento''.
+\item \textbf{Nessun privilegio.} Si sostituisce solo una copia scrivibile
+  dall'utente: \path{~/Applications/Bussola.app} su macOS, una
+  cartella dell'utente su Windows. Altrimenti il programma spiega il motivo e
+  apre la pagina delle release.
+\end{itemize}
+
+Su macOS il programma estrae il nuovo \file{Bussola.app} con \code{ditto},
+avvia un breve script che attende la sua chiusura, scambia i due bundle e
+apre il nuovo. Su Windows un programma in esecuzione si può rinominare ma non
+sovrascrivere: \file{Bussola.exe} diventa \file{Bussola.exe.old}, il nuovo
+file prende il suo posto e viene avviato; il vecchio si cancella all'avvio
+successivo. Su Linux il programma si limita al controllo, e l'aggiornamento è
+un nuovo \file{.deb} o \file{.tar.gz}.
+
+Il limite va detto chiaramente: i checksum sono pubblicati dalla stessa
+release dei file, quindi rilevano uno scaricamento danneggiato o sostituito,
+non un attaccante che controlla il repository. \citet{samuel-2010} mostrano
+che la difesa è una firma con chiavi tenute fuori dal server; firmare il
+manifest con una chiave Ed25519 non in linea è il passo successivo
+(Capitolo~\ref{ch:future}).
+
+Le release sono prodotte dai runner di GitHub quando si pubblica un tag di
+versione (\path{.github/workflows/release.yml}): il tag deve coincidere con
+la versione in \file{bs_version.h}; macOS, Windows e Linux sono compilati da
+quel sorgente; il manifest e \file{SHA256SUMS.txt} sono scritti da
+\file{scripts/make-manifest.py}; e solo l'ultimo job può scrivere nel
+repository. I passi sono in \file{docs/RELEASING.md}.
 
 \section{Memoria}
 

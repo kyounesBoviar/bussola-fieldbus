@@ -1,14 +1,14 @@
 \chapter{Introduction}
 
 Bussola is a bench tool for talking to fieldbus devices while they are
-developed and tested. Version 0.1.0 covers the Modbus family in its three
+developed and tested. Version 0.2.0 covers the Modbus family in its three
 variants (RTU, ASCII, TCP) over the serial and Ethernet media that the
 literature associates with it, and runs the same way on macOS, Linux and
 Windows. This report records what the program does, which standards it
 follows, where each part of the code lives, and why each design decision was
 taken, with its source.
 
-\section{Scope of version 0.1.0}
+\section{Scope of version 0.2.0}
 
 \begin{itemize}
   \item \textbf{Family}: Modbus, with RTU, ASCII and TCP framings kept in
@@ -25,9 +25,11 @@ taken, with its source.
     gives it a name and saves it; the file records the port for each
     operating system and the system it was saved on
     (Section~\ref{sec:registry}).
-  \item \textbf{Interface}: a console that looks the same on the three
-    systems, following the interface prototype of the project
-    (Chapter~\ref{ch:usage}).
+  \item \textbf{Interface}: a window program with the Bussola logo for
+    macOS (Apple Silicon) and Windows (64-bit), and a console that looks the
+    same on the three systems (Section~\ref{sec:gui}, Chapter~\ref{ch:usage}).
+  \item \textbf{Updates}: the window program finds a newer release on GitHub
+    and replaces itself on request (Section~\ref{sec:updates}).
 \end{itemize}
 
 \section{Terminology}

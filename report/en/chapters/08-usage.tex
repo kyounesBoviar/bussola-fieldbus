@@ -6,20 +6,23 @@
 Bussola needs only a C compiler. From the repository folder:
 
 \begin{lstlisting}[style=bssh]
-macOS     sh macos/build.sh            (universal: add "universal")
-Linux     sh linux/build.sh
-Windows   windows\build.bat            (Visual Studio or MinGW-w64)
-Any       cmake -S . -B cmake-build && cmake --build cmake-build
+macOS     sh macos/build.sh gui        (Command Line Tools; Intel too: add "universal")
+Linux     sh linux/build.sh gui        (window needs the X11 and OpenGL headers)
+Windows   windows\build.bat            (Visual Studio 2019+ or MinGW-w64)
+Any       cmake -S . -B cmake-build -DBUSSOLA_GUI=ON && cmake --build cmake-build
 \end{lstlisting}
 
-Adding \code{test} to a build script also runs the tests. The program is
-\file{<os>/build/bussola}.
+Each script first builds the core library \file{libbussola.a}, then links the
+console program, the window program (with \code{gui}; always on Windows) and
+the tests. Adding \code{test} also runs the tests. The programs are in
+\file{<os>/build/}.
 
 \section{Installing}
 
 Each system has its own folder with its installer (Table~\ref{tab:install}).
 No step needs administrator rights except a system-wide install, which asks
-for them explicitly.
+for them explicitly; a per-user install is also the one that can update
+itself (Section~\ref{sec:updates}).
 
 \begin{table}[ht]
 \centering\small
@@ -29,20 +32,33 @@ for them explicitly.
 \toprule
 System & Ready-made download & From the source \\
 \midrule
-Windows & \file{bussola-<version>-windows-x64.zip}: unzip and run \file{bussola.exe}; one self-contained program & \code{windows\textbackslash build.bat}; \code{make-dist.bat} makes the zip \\
-Linux & \file{bussola\_<version>\_amd64.deb}, or the \file{.tar.gz} with \file{install.sh}; a static program that runs on old distributions too & \code{sh linux/install.sh} (user) or \code{--system} \\
-macOS & \file{Bussola-<version>-macOS-universal.pkg}, Apple Silicon and Intel & \code{sh macos/install.sh}; \code{make-pkg.sh} makes the package \\
+macOS & \file{Bussola-<version>-macOS-arm64.zip}: \file{Bussola.app}, to be moved into \path{~/Applications}; or the \file{.pkg} & \code{sh macos/install.sh}: the app, and \code{bussola} linked into the PATH \\
+Windows & \file{Bussola-<version>-windows-x64.zip}: unzip into a folder of yours and run \file{Bussola.exe}; console \file{bussola-cli.exe} & \code{windows\textbackslash build.bat}; \code{make-dist.bat} makes the downloads \\
+Linux & \file{bussola\_<version>\_amd64.deb}, or the \file{.tar.gz} with \file{install.sh}; a static console program & \code{sh linux/install.sh} (user) or \code{--system} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{The home screen}
+\section{The window}
 
-The home screen lists the saved devices under test grouped by family, as the
-left bar of the interface prototype does; planned families are shown as such.
+Bussola opens on the home view with the logo; the left bar lists the saved
+devices by family, then \emph{New device}, \emph{Ports}, the version,
+\emph{Check for updates} and \emph{Check when Bussola starts}. A device view
+has \emph{Connect}, the register table (read now, poll every $n$~ms, write a
+value, add or remove registers), the port and protocol settings with the
+limits of the medium, a trend chart of the polled values, the frame trace
+with a raw-frame line (check added or sent as is) and the statistics. Changes
+are kept by \emph{Save changes}. \emph{New device} asks for protocol, medium,
+port and parameters, can identify the settings the device answers on, and
+saves it.
+
+\section{The console home screen}
+
+The console home screen lists the saved devices under test grouped by
+family, as the left bar of the window does; planned families are shown as such.
 
 \begin{lstlisting}[style=bssh]
- Bussola 0.1.0 - bench tool for fieldbus devices                  macos arm64
+ Bussola 0.2.0 - bench tool for fieldbus devices                  macos arm64
  Devices under test   (saved in ~/Library/Application Support/Bussola/devices)
    Modbus
     1  Bench board A            modbus-rtu   rs485-2w   /dev/cu.usbserial-X id 2

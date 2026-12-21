@@ -33,6 +33,7 @@ devices.
 ```sh
 sh linux/build.sh              # -> linux/build/bussola
 sh linux/build.sh test         # build and run the tests
+sh linux/build.sh gui          # also the window program (needs libx11-dev libxi-dev libxcursor-dev libgl-dev)
 sh linux/make-dist.sh          # -> linux/dist/: .tar.gz and, with dpkg-deb, .deb
 ```
 
@@ -48,8 +49,10 @@ sh linux/make-dist.sh          # -> linux/dist/: .tar.gz and, with dpkg-deb, .de
 
 | Path | Content |
 |---|---|
-| `src/` | Linux code: serial ports, network, port listing, clock, files |
+| `src/` | Linux code: serial ports, network, port listing, clock, threads, files, update check |
 | `build.sh`, `install.sh`, `make-dist.sh` | build, install, package |
 | `build/`, `dist/` | made by the scripts; not kept in Git |
 
-The code shared by all systems is in `../common`.
+Shared code: `../common` (core library) and `../app` (programs). The
+window program builds on Linux for testing; downloads stay console only, and
+updates come as a new `.deb` or `.tar.gz`.

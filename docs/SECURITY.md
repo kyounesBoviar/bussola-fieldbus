@@ -48,6 +48,38 @@ reasons and sources.
 - Network adapters and COM ports are listed with calls that need no
   administrator rights (`QueryDosDevice`, `GetAdaptersInfo`).
 
+## Updates (macOS and Windows window program)
+
+- **One source.** The repository name is compiled in
+  (`app/update/update.h`); the program reads only
+  `https://github.com/kyounesBoviar/bussola-fieldbus/releases/latest/download/bussola-latest.json`
+  and builds every download address itself from that repository, the version
+  and a file name restricted to letters, digits and `.-_`. Nothing in the
+  manifest can point elsewhere or outside the temporary folder.
+- **HTTPS only**, redirects included: macOS uses Apple's `/usr/bin/curl` with
+  `--proto =https --proto-redir =https`; Windows uses WinHTTP with TLS 1.2
+  or 1.3 and refuses a redirect to plain HTTP. Certificates are checked by
+  the system's own trust store.
+- **Integrity.** Each file must match the SHA-256 listed in the manifest
+  before anything is replaced; sizes are capped (manifest 64 KB, file
+  200 MB). A file installs only under a fixed name (`Bussola.exe`,
+  `bussola-cli.exe`, or the whole `Bussola.app`).
+- **No elevation.** Updates replace only a copy the user can write
+  (`~/Applications`, a folder of the user's on Windows). In `/Applications`
+  or `C:\Program Files`, or on macOS when the system runs the app from a
+  translocated copy, the program says so and offers the release page.
+- **On request.** Nothing is checked unless the user presses *Check for
+  updates* or ticks *Check when Bussola starts*; nothing is installed
+  without *Update and restart*.
+- **Limit, said plainly.** The SHA-256 list is published by the same
+  GitHub release as the files, so it protects against damaged or swapped
+  downloads, not against someone who controls the repository. Signing the
+  manifest with a key kept off GitHub (Ed25519) is the planned next step;
+  an Apple Developer ID and a Windows code-signing certificate would also
+  remove the first-start warnings.
+- **Releases** are built by GitHub's own runners from the tagged source;
+  only the publishing job may write to the repository.
+
 ## Reporting a problem
 
 Open an issue without details that could harm installed systems, and ask for

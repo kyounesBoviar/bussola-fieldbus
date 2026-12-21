@@ -123,7 +123,7 @@ del suo bersaglio più vecchio (Tabella~\ref{tab:old}).
 
 \begin{table}[ht]
 \centering\small
-\caption{Sistemi più vecchi supportati dalla versione 0.1.0.}
+\caption{Sistemi più vecchi supportati dalla versione 0.2.0.}
 \label{tab:old}
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
@@ -132,6 +132,7 @@ Sistema & Scelte che lo mantengono funzionante \\
 macOS 10.13 (Intel), 11 (Apple Silicon) & \code{mach\_absolute\_time}; velocità termios standard; \code{kern.osproductversion} con ripiego su \code{uname}; opzione binario universale \\
 Windows 7 & \code{GetTickCount} con differenze sicure al ritorno a zero; \code{QueryDosDevice}, \code{GetAdaptersInfo}, \code{SHGetFolderPath}; Visual Studio 2015 o MinGW-w64 \\
 Linux & solo interfacce POSIX; nessuna libreria oltre la libreria C \\
+Programma a finestra & macOS 11 su Apple Silicon (Metal); Windows 7 o successivo con Direct3D~11; DPI per monitor dichiarato nel manifest Windows \\
 Console & solo ASCII entro 78 colonne, senza codici colore, così le vecchie console Windows mostrano la stessa schermata \\
 \bottomrule
 \end{tabularx}

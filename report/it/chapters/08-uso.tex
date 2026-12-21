@@ -6,20 +6,24 @@
 Bussola richiede solo un compilatore C. Dalla cartella del repository:
 
 \begin{lstlisting}[style=bssh]
-macOS     sh macos/build.sh            (universale: aggiungere "universal")
-Linux     sh linux/build.sh
-Windows   windows\build.bat            (Visual Studio o MinGW-w64)
-Tutti     cmake -S . -B cmake-build && cmake --build cmake-build
+macOS     sh macos/build.sh gui        (Command Line Tools; anche Intel: aggiungere "universal")
+Linux     sh linux/build.sh gui        (la finestra richiede gli header X11 e OpenGL)
+Windows   windows\build.bat            (Visual Studio 2019+ o MinGW-w64)
+Tutti     cmake -S . -B cmake-build -DBUSSOLA_GUI=ON && cmake --build cmake-build
 \end{lstlisting}
 
-Aggiungendo \code{test} a uno script di compilazione si eseguono anche le
-prove. Il programma è \file{<os>/build/bussola}.
+Ogni script compila prima la libreria del nucleo \file{libbussola.a}, poi
+collega il programma console, il programma a finestra (con \code{gui}; sempre
+su Windows) e le prove. Aggiungendo \code{test} esegue anche le prove. I
+programmi si trovano in \file{<os>/build/}.
 
 \section{Installazione}
 
-Ogni sistema ha la sua cartella con il suo programma di installazione (Table~\ref{tab:install}).
-Nessun passo richiede diritti di amministratore, tranne l'installazione per
-tutti gli utenti, che li chiede esplicitamente.
+Ogni sistema ha la sua cartella con il suo installatore
+(Tabella~\ref{tab:install}). Nessun passo richiede diritti di amministratore,
+tranne l'installazione per tutti gli utenti, che li chiede esplicitamente;
+l'installazione per il solo utente è anche quella che può aggiornarsi da sé
+(Sezione~\ref{sec:updates}).
 
 \begin{table}[ht]
 \centering\small
@@ -27,23 +31,37 @@ tutti gli utenti, che li chiede esplicitamente.
 \label{tab:install}
 \begin{tabularx}{\textwidth}{@{}lXX@{}}
 \toprule
-Sistema & Pacchetto pronto & Dal sorgente \\
+Sistema & Download pronto & Dal sorgente \\
 \midrule
-Windows & \file{bussola-<version>-windows-x64.zip}: estrarre ed eseguire \file{bussola.exe}; un solo programma autonomo & \code{windows\textbackslash build.bat}; \code{make-dist.bat} crea lo zip \\
-Linux & \file{bussola\_<version>\_amd64.deb}, oppure il \file{.tar.gz} con \file{install.sh}; un programma statico che funziona anche su distribuzioni vecchie & \code{sh linux/install.sh} (utente) oppure \code{--system} \\
-macOS & \file{Bussola-<version>-macOS-universal.pkg}, Apple Silicon e Intel & \code{sh macos/install.sh}; \code{make-pkg.sh} crea il pacchetto \\
+macOS & \file{Bussola-<versione>-macOS-arm64.zip}: \file{Bussola.app}, da spostare in \path{~/Applications}; oppure il \file{.pkg} & \code{sh macos/install.sh}: l'app, e \code{bussola} collegato nel PATH \\
+Windows & \file{Bussola-<versione>-windows-x64.zip}: estrarre in una propria cartella e avviare \file{Bussola.exe}; console \file{bussola-cli.exe} & \code{windows\textbackslash build.bat}; \code{make-dist.bat} produce i download \\
+Linux & \file{bussola\_<versione>\_amd64.deb}, oppure il \file{.tar.gz} con \file{install.sh}; un programma console statico & \code{sh linux/install.sh} (utente) o \code{--system} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{La schermata iniziale}
+\section{La finestra}
+
+Bussola si apre sulla vista iniziale con il logo; la barra a sinistra elenca i
+dispositivi salvati per famiglia, poi \emph{New device}, \emph{Ports}, la
+versione, \emph{Check for updates} e \emph{Check when Bussola starts}. La
+vista di un dispositivo ha \emph{Connect}, la tabella dei registri (lettura
+immediata, interrogazione ogni $n$~ms, scrittura di un valore, aggiunta o
+rimozione di registri), le impostazioni di porta e protocollo con i limiti
+del mezzo, un grafico dell'andamento dei valori interrogati, la traccia delle
+trame con una riga per le trame grezze (con controllo aggiunto o inviate così
+come sono) e le statistiche. Le modifiche si conservano con \emph{Save
+changes}. \emph{New device} chiede protocollo, mezzo, porta e parametri, può
+identificare le impostazioni a cui il dispositivo risponde, e lo salva.
+
+\section{La schermata iniziale della console}
 
 La schermata iniziale elenca i dispositivi in prova salvati, raggruppati per
-famiglia, come la barra laterale del prototipo di interfaccia; le famiglie
+famiglia, come la barra laterale della finestra; le famiglie
 previste sono indicate come tali.
 
 \begin{lstlisting}[style=bssh]
- Bussola 0.1.0 - bench tool for fieldbus devices                  macos arm64
+ Bussola 0.2.0 - bench tool for fieldbus devices                  macos arm64
  Devices under test   (saved in ~/Library/Application Support/Bussola/devices)
    Modbus
     1  Bench board A            modbus-rtu   rs485-2w   /dev/cu.usbserial-X id 2

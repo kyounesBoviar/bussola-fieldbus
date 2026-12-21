@@ -1,14 +1,14 @@
 \chapter{Introduzione}
 
 Bussola è uno strumento da banco per comunicare con dispositivi di campo
-durante lo sviluppo e le prove. La versione 0.1.0 copre la famiglia Modbus
+durante lo sviluppo e le prove. La versione 0.2.0 copre la famiglia Modbus
 nelle sue tre varianti (RTU, ASCII, TCP), sui mezzi seriali ed Ethernet che
 la letteratura le associa, e funziona allo stesso modo su macOS, Linux e
 Windows. Questa relazione descrive cosa fa il programma, quali norme segue,
 dove si trova ogni parte del codice e perché è stata presa ogni scelta, con
 la sua fonte.
 
-\section{Contenuto della versione 0.1.0}
+\section{Contenuto della versione 0.2.0}
 
 \begin{itemize}
   \item \textbf{Famiglia}: Modbus, con le codifiche di trama RTU, ASCII e TCP
@@ -25,8 +25,12 @@ la sua fonte.
     una volta, gli dà un nome e lo salva; il file registra la porta per ogni
     sistema operativo e il sistema su cui è stato salvato
     (Sezione~\ref{sec:registry}).
-  \item \textbf{Interfaccia}: una console che appare uguale sui tre sistemi,
-    secondo il prototipo di interfaccia del progetto (Capitolo~\ref{ch:usage}).
+  \item \textbf{Interfaccia}: un programma a finestra con il logo di Bussola
+    per macOS (Apple Silicon) e Windows (64 bit), e una console che appare
+    uguale sui tre sistemi (Sezione~\ref{sec:gui}, Capitolo~\ref{ch:usage}).
+  \item \textbf{Aggiornamenti}: il programma a finestra trova su GitHub una
+    release più recente e si sostituisce su richiesta
+    (Sezione~\ref{sec:updates}).
 \end{itemize}
 
 \section{Terminologia}

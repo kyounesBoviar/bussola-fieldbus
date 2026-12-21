@@ -1,44 +1,42 @@
-# Bussola - build with CMake 3.10 or newer (Ubuntu 18.04, macOS 10.13, Windows 7 era tools).
-# Without CMake, use macos/build.sh, linux/build.sh or windows\build.bat.
-# Shared code is in common/, system code in <system>/src.
+# Bussola - build with CMake 3.10 or newer, as an alternative to the scripts
+# in macos/, linux/ and windows/ (which are the reference builds).
+#   bussola_core  the core library: common/ + this system's <system>/src
+#   bussola       the console program (bussola-cli on Windows)
+#   Bussola       the window program, with -DBUSSOLA_GUI=ON
 cmake_minimum_required(VERSION 3.10)
 project(bussola C)
+option(BUSSOLA_GUI "Build the window program (sokol + Nuklear)" OFF)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-
 if(MSVC)
   add_compile_options(/W4 /D_CRT_SECURE_NO_WARNINGS)
 else()
-  add_compile_options(-Wall -Wextra -Wconversion -Wno-sign-conversion -pedantic)
+  add_compile_options(-Wall -Wextra -Wconversion -Wno-sign-conversion)
 endif()
 
-set(CORE
-  common/core/util/bs_err.c common/core/codec/crc_lrc.c common/core/codec/values.c common/core/catalog/catalog.c
-  common/core/link/link.c common/core/session/session.c common/core/registry/json.c common/core/registry/dut.c
-  common/families/modbus/common/modbus.c common/families/modbus/rtu/modbus_rtu.c
-  common/families/modbus/ascii/modbus_ascii.c common/families/modbus/tcp/modbus_tcp.c
-  common/discovery/ports.c common/discovery/identify.c)
-
+file(STRINGS common/sources.txt CORE)
+file(STRINGS app/console/sources.txt CONSOLE)
 if(WIN32)
-  set(OSDIR windows)
+  set(OS windows)
+  set(SFX win)
   set(OSLIBS ws2_32 iphlpapi shell32)
+  set(UPDLIBS winhttp)
 elseif(APPLE)
-  set(OSDIR macos)
+  set(OS macos)
+  set(SFX macos)
   set(OSLIBS)
+  set(UPDLIBS)
 else()
-  set(OSDIR linux)
-  set(OSLIBS)
+  set(OS linux)
+  set(SFX linux)
+  set(OSLIBS pthread m)
+  set(UPDLIBS)
 endif()
-set(PLATFORM
-  ${OSDIR}/src/serial_${OSDIR}.c ${OSDIR}/src/net_${OSDIR}.c
-  ${OSDIR}/src/enum_${OSDIR}.c ${OSDIR}/src/sys_${OSDIR}.c
-  ${OSDIR}/src/files_${OSDIR}.c)
-if(WIN32)
-  set(PLATFORM windows/src/serial_win.c windows/src/net_win.c windows/src/enum_win.c
-               windows/src/sys_win.c windows/src/files_win.c)
-endif()
+set(PLATFORM ${OS}/src/serial_${SFX}.c ${OS}/src/net_${SFX}.c ${OS}/src/enum_${SFX}.c
+             ${OS}/src/sys_${SFX}.c ${OS}/src/files_${SFX}.c)
+set(UPDATE app/update/update.c app/update/sha256.c ${OS}/src/update_${SFX}.c)
 
 add_library(bussola_core STATIC ${CORE} ${PLATFORM})
 if(NOT WIN32)
@@ -46,12 +44,20 @@ if(NOT WIN32)
 endif()
 target_link_libraries(bussola_core ${OSLIBS})
 
-add_executable(bussola common/cli/main.c common/cli/ui.c common/cli/settings.c common/cli/wizard.c common/cli/console.c)
-target_link_libraries(bussola bussola_core)
+if(WIN32)
+  add_executable(bussola-cli ${CONSOLE})
+  target_link_libraries(bussola-cli bussola_core)
+else()
+  add_executable(bussola ${CONSOLE})
+  target_link_libraries(bussola bussola_core)
+endif()
 
 enable_testing()
-add_executable(test_core common/tests/test_core.c)
-target_link_libraries(test_core bussola_core)
+add_executable(test_core common/tests/test_core.c ${UPDATE})
+if(NOT WIN32)
+  target_compile_definitions(test_core PRIVATE _DEFAULT_SOURCE)
+endif()
+target_link_libraries(test_core bussola_core ${UPDLIBS})
 add_test(NAME core COMMAND test_core)
 if(UNIX)
   add_executable(sim_slave common/tests/sim_slave.c common/tests/sim_lib.c)
@@ -59,4 +65,24 @@ if(UNIX)
   add_executable(test_e2e common/tests/test_e2e.c common/tests/sim_lib.c)
   target_link_libraries(test_e2e bussola_core)
   add_test(NAME e2e COMMAND test_e2e)
+endif()
+
+if(BUSSOLA_GUI)
+  set(GUI app/gui/app.c app/gui/worker.c ${UPDATE})
+  if(APPLE)
+    enable_language(OBJC)
+    add_executable(Bussola MACOSX_BUNDLE ${GUI} app/gui/sokol_impl.m)
+    set_source_files_properties(app/gui/sokol_impl.m PROPERTIES COMPILE_FLAGS "-fobjc-arc -w")
+    target_compile_definitions(Bussola PRIVATE SOKOL_METAL)
+    target_link_libraries(Bussola bussola_core "-framework Cocoa" "-framework QuartzCore" "-framework Metal" "-framework MetalKit")
+  elseif(WIN32)
+    add_executable(Bussola WIN32 ${GUI} app/gui/sokol_impl.c windows/res/bussola.rc)
+    target_compile_definitions(Bussola PRIVATE SOKOL_D3D11)
+    target_link_libraries(Bussola bussola_core winhttp d3d11 dxgi user32 gdi32 ole32)
+  else()
+    add_executable(Bussola ${GUI} app/gui/sokol_impl.c)
+    target_compile_definitions(Bussola PRIVATE SOKOL_GLCORE _DEFAULT_SOURCE)
+    target_link_libraries(Bussola bussola_core X11 Xi Xcursor GL dl)
+  endif()
+  set_target_properties(Bussola PROPERTIES C_STANDARD 11)
 endif()

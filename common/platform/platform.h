@@ -93,6 +93,17 @@ int bs_plat_list_dir(const char *dir, const char *suffix,
 int bs_plat_remove_file(const char *path);
 char bs_plat_path_sep(void);
 
+/* ---- threads ------------------------------------------------------------
+ * The window runs bus traffic and downloads on a background thread so that
+ * the interface never freezes during a timeout. The core itself stays single-
+ * threaded: one session is used by one thread only. */
+typedef struct bs_mutex bs_mutex_t;
+int bs_plat_thread_start(void (*fn)(void *arg), void *arg); /* detached; BS_OK or BS_E_IO */
+bs_mutex_t *bs_plat_mutex_new(void);
+void bs_plat_mutex_lock(bs_mutex_t *m);
+void bs_plat_mutex_unlock(bs_mutex_t *m);
+void bs_plat_mutex_free(bs_mutex_t *m);
+
 #ifdef __cplusplus
 }
 #endif

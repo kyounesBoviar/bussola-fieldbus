@@ -73,7 +73,7 @@ void settings_show(const bs_dut_t *d, const char *os)
     printf("  base        %u    order %s    readfn %u    maxregs %u\n",
            (unsigned)d->address_base, bs_word_order_name(d->word_order), (unsigned)d->read_function,
            (unsigned)d->max_regs);
-    if (d->notes[0]) printf("  notes       %s\n", d->notes);
+    if (d->notes[0]) { printf("  notes\n"); ui_print_wrapped("    ", d->notes); }
     if (d->saved_os[0]) printf("  saved on    %s %s (%s), %s, Bussola %s\n", d->saved_os, d->saved_os_version,
                                d->saved_arch, d->saved_time, d->saved_app);
 }

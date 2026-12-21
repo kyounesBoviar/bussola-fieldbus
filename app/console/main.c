@@ -45,7 +45,17 @@ static void home(ui_ctx_t *ctx, listing_t *l, bs_dut_t *duts, int *valid)
     ui_title(BUSSOLA_NAME " " BUSSOLA_VERSION " - bench tool for fieldbus devices", right);
     ui_title(ctx->os_version, "");
     ui_rule('=');
-    printf(" Devices under test   (saved in %s)\n", ctx->devices_dir);
+    {   /* the folder, with the home folder shortened to ~ so it fits 78 columns */
+        const char *home = getenv("HOME");
+        const char *d = ctx->devices_dir;
+        size_t hl = (home != NULL) ? strlen(home) : 0u;
+        printf(" Devices under test\n");
+        if (hl > 0u && strncmp(d, home, hl) == 0 && (d[hl] == '/' || d[hl] == '\\')) {
+            printf("   saved in ~%.70s\n", d + hl);
+        } else {
+            printf("   saved in %.66s\n", d);
+        }
+    }
     for (i = 0; i < l->n; i++) {
         char err[160];
         valid[i] = (bs_dut_load(&duts[i], l->path[i], err, sizeof(err)) == BS_OK);
@@ -56,7 +66,7 @@ static void home(ui_ctx_t *ctx, listing_t *l, bs_dut_t *duts, int *valid)
             const char *port;
             if (!valid[i] || strcmp(duts[i].family, fam[f]->id) != 0) continue;
             port = (strcmp(duts[i].protocol, "modbus-tcp") == 0) ? duts[i].host : bs_dut_port(&duts[i], ctx->os);
-            printf("   %2d  %-24.24s %-12s %-10s %-16.16s id %u\n", i + 1, duts[i].name, duts[i].protocol,
+            printf("   %2d  %-20.20s %-11.11s %-9.9s %-16.16s id %u\n", i + 1, duts[i].name, duts[i].protocol,
                    duts[i].medium, port[0] ? port : "(no port here)", (unsigned)duts[i].unit_id);
             shown++;
         }
@@ -68,7 +78,7 @@ static void home(ui_ctx_t *ctx, listing_t *l, bs_dut_t *duts, int *valid)
     (void)shown;
     printf("\n");
     ui_rule('-');
-    printf(" [number] open   n new   p ports   i identify   d <number> delete   h help   q quit\n");
+    printf(" <number> open  n new  p ports  i identify  d <number> delete  h help  q quit\n");
 }
 
 static void usage(void)

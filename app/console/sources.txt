@@ -1,0 +1,5 @@
+app/console/main.c
+app/console/ui.c
+app/console/settings.c
+app/console/wizard.c
+app/console/console.c

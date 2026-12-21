@@ -1,8 +1,8 @@
 % layers.tex - code layers; dependencies point downwards only.
 \begin{tikzpicture}[node distance=4mm and 3mm]
-  \node[box, minimum width=62mm] (cli) {\LL{Console interface}{Interfaccia console}\\ \file{cli/}};
-  \node[box, minimum width=62mm, right=4mm of cli] (app) {\LL{Native apps (later)}{App native (in futuro)}\\ \file{<os>/app}};
-  \node[core, minimum width=128mm, below=6mm of $(cli.south)!0.5!(app.south)$] (api) {\LL{Public header}{Header pubblico} \file{include/bussola.h}};
+  \node[box, minimum width=62mm] (cli) {\LL{Console program}{Programma console}\\ \file{app/console}};
+  \node[box, minimum width=62mm, right=4mm of cli] (app) {\LL{Window program, updates}{Programma a finestra, aggiornamenti}\\ \file{app/gui}, \file{app/update}};
+  \node[core, minimum width=128mm, below=6mm of $(cli.south)!0.5!(app.south)$] (api) {\LL{Core library}{Libreria del nucleo} \file{libbussola.a}: \file{include/bussola.h}};
   \node[core, minimum width=40mm, below=6mm of api.south west, anchor=north west] (cat) {\LL{Catalog}{Catalogo}\\ \file{core/catalog}};
   \node[core, minimum width=40mm, right=4mm of cat] (ses) {\LL{Session}{Sessione}\\ \file{core/session}};
   \node[core, minimum width=40mm, right=4mm of ses] (reg) {\LL{Device registry}{Registro dispositivi}\\ \file{core/registry}};

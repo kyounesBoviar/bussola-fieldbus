@@ -106,13 +106,13 @@ static void header(con_t *c)
 
 static void help(void)
 {
-    printf("  read <addr> [qty] [h|i]     read registers (h = FC03 holding, i = FC04 input)\n"
+    printf("  read <addr> [qty] [h|i]     read registers (h: FC03 holding, i: FC04)\n"
            "  write <addr> <value>        write one register (FC06)\n"
            "  writem <addr> <v1> <v2>...  write several registers (FC16)\n"
            "  regs                        read the named registers of the map, decoded\n"
            "  addreg <name> <addr> <type> [scale] [unit]   types: u16 s16 u32 s32 f32\n"
            "  delreg <name>               remove a register from the map\n"
-           "  raw <hex>                   send unit + PDU, the check is added (CRC/LRC/MBAP)\n"
+           "  raw <hex>                   send unit + PDU; CRC, LRC or MBAP added\n"
            "  rawx <hex>                  send bytes exactly as typed\n"
            "  scan [from] [to]            which unit addresses answer (default 1 247)\n"
            "  repeat <ms> <command>       repeat a command; Enter stops\n"

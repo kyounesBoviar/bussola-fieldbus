@@ -21,6 +21,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
+\makeatletter\g@addto@macro{\UrlBreaks}{\do\-}\makeatother
 
 \definecolor{bsteal}{HTML}{0F766E}
 \definecolor{bsgray}{HTML}{4B5563}
@@ -55,7 +56,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small Bussola 0.1.0}
+\fancyhead[L]{\small Bussola 0.2.0}
 \fancyhead[R]{\small\nouppercase{\leftmark}}
 \fancyfoot[C]{\small\thepage}
 \setlist{itemsep=2pt, topsep=4pt}

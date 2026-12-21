@@ -114,7 +114,7 @@ oldest target (Table~\ref{tab:old}).
 
 \begin{table}[ht]
 \centering\small
-\caption{Oldest systems targeted by version 0.1.0.}
+\caption{Oldest systems targeted by version 0.2.0.}
 \label{tab:old}
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
@@ -123,6 +123,7 @@ System & Choices that keep it working \\
 macOS 10.13 (Intel), 11 (Apple Silicon) & \code{mach\_absolute\_time}; standard termios speeds; \code{kern.osproductversion} with a \code{uname} fallback; universal binary option \\
 Windows 7 & \code{GetTickCount} with wrap-safe differences; \code{QueryDosDevice}, \code{GetAdaptersInfo}, \code{SHGetFolderPath}; Visual Studio 2015 or MinGW-w64 \\
 Linux & POSIX interfaces only; no library beyond the C library \\
+Window program & macOS 11 on Apple Silicon (Metal); Windows 7 or newer with Direct3D~11; per-monitor DPI declared in the Windows manifest \\
 Consoles & plain ASCII within 78 columns, no colour codes, so old Windows consoles show the same screen \\
 \bottomrule
 \end{tabularx}

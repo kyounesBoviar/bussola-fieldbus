@@ -1,0 +1,71 @@
+# Publishes a release when a tag like v0.2.1 is pushed (docs/RELEASING.md).
+# Builds the macOS app (Apple Silicon), the Windows programs and the Linux
+# packages, writes bussola-latest.json (what the update check reads) and
+# SHA256SUMS.txt, and attaches everything to a GitHub release.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the version in the code
+        run: |
+          V=$(sed -n 's/.*BUSSOLA_VERSION "\(.*\)".*/\1/p' common/include/bs_version.h)
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME, but common/include/bs_version.h says $V"; exit 1
+          fi
+  macos:
+    needs: check
+    runs-on: macos-14            # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh macos/make-app.sh --zip
+      - run: sh macos/make-pkg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: macos/dist/
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: windows\make-dist.bat
+        shell: cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: windows/dist/
+  linux:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q musl-tools
+      - run: sh linux/make-dist.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: linux/dist/
+  publish:
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write             # only this job may create the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - run: python3 scripts/make-manifest.py release notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --title "Bussola ${GITHUB_REF_NAME#v}" --notes-file notes.md

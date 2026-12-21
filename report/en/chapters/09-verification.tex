@@ -4,7 +4,7 @@
 \section{Unit tests}
 \textit{Code: \code{tests/test\_core.c}; runs on the three systems.}
 
-62 checks, all passing on 21 December 2026:
+72 checks, all passing on 22 December 2026:
 \begin{itemize}
   \item CRC-16/MODBUS: check value \code{0x4B37} \cite{reveng-catalogue};
     \code{02 07} gives \code{0x1241}; \code{02 03 00 00 00 01} gives
@@ -19,6 +19,11 @@
   \item Devices: round trip of every field, port per system, foreign format
     refused, safe file names including an attempted path traversal.
   \item Catalog: three Modbus protocols, four TCP media, planned CAN.
+  \item Updates: SHA-256 of the FIPS 180-4 examples (\code{abc}, the
+    448-bit message, empty input) \cite{fips-180-4}; version comparison; a
+    manifest read with its download address built from the fixed repository;
+    a missing system, a file name with \code{../} and an unknown install name
+    refused.
 \end{itemize}
 
 \section{End-to-end tests}
@@ -44,6 +49,20 @@ macOS hides \code{cfmakeraw} under strict POSIX. On GitHub, continuous
 integration (\file{.github/workflows/build.yml}) builds and tests on Linux,
 Windows (Microsoft compiler) and macOS runners at every push and keeps each
 system's download for 30 days.
+
+\section{Window program}
+
+On 22 December 2026 the window program was run on Linux in a virtual
+display against the simulator: home view, device list, connect, polling with
+changing values, the trend chart, the trace and statistics, writing a value
+and reading it back, the new-device form, the error shown when the port
+disappears, and the update view, which reported that no release had been
+published yet, as expected. The Windows build of the window program and the
+updater compiled without warnings (MinGW-w64) and links only system
+libraries; it has not yet been run on Windows. The macOS window program and
+updater are built for the first time by \file{macos/build.sh gui} and by
+continuous integration; the update flow is verified by publishing two
+versions in turn (\file{docs/RELEASING.md}).
 
 \section{Bench test plan}
 

@@ -10,8 +10,10 @@
 #endif
 #include "sim_lib.h"
 #include "../core/codec/codec.h"
+#include "../platform/platform.h"
 
 #include <fcntl.h>
+#include <math.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,6 +31,13 @@ static size_t handle(const uint8_t *q, size_t n, uint8_t *r)
     if (n < 5u) return 0u;
     addr = (uint16_t)((q[1] << 8) | q[2]);
     qty = (uint16_t)((q[3] << 8) | q[4]);
+    {   /* registers 90-91 change over time, to try polling and the trend chart:
+         * 90 = a slow oscillation around 500, 91 = a request counter */
+        static uint16_t counter = 0u;
+        double t = (double)bs_plat_ms() / 1000.0;
+        regs[90] = (uint16_t)(500.0 + 300.0 * sin(t * 1.2566) * exp(-0.02 * fmod(t, 60.0)));
+        regs[91] = counter++;
+    }
     switch (q[0]) {
     case 0x03:
     case 0x04:
