@@ -99,6 +99,17 @@ int bs_plat_enum_serial(bs_port_info_t *out, int max)
     return n;
 }
 
+/* Interfaces that are never a fieldbus link: tunnels, bridges, containers. */
+static int is_virtual(const char *name)
+{
+    static const char *const prefix[] = { "docker", "veth", "br-", "virbr", "tun", "tap", "wg", "zt", "tailscale", "lxc", "cni", "flannel" };
+    size_t i;
+    for (i = 0; i < sizeof(prefix) / sizeof(prefix[0]); i++) {
+        if (strncmp(name, prefix[i], strlen(prefix[i])) == 0) return 1;
+    }
+    return 0;
+}
+
 int bs_plat_enum_network(bs_port_info_t *out, int max)
 {
     struct ifaddrs *ifs = NULL, *a;
@@ -107,20 +118,20 @@ int bs_plat_enum_network(bs_port_info_t *out, int max)
     for (a = ifs; a != NULL && n < max; a = a->ifa_next) {
         char addr[64] = "";
         bs_port_info_t *pi;
+        /* Only what a Modbus TCP device can be reached through: IPv4 on a
+         * physical or USB Ethernet / Wi-Fi interface. Loopback, VPN tunnels
+         * and system links are left out, and so is IPv6, whose link-local
+         * addresses would fill the list with entries nobody connects to. */
         if (a->ifa_addr == NULL || (a->ifa_flags & IFF_LOOPBACK) != 0u) continue;
-        if (a->ifa_addr->sa_family == AF_INET) {
-            inet_ntop(AF_INET, &((struct sockaddr_in *)(void *)a->ifa_addr)->sin_addr, addr, sizeof(addr));
-        } else if (a->ifa_addr->sa_family == AF_INET6) {
-            inet_ntop(AF_INET6, &((struct sockaddr_in6 *)(void *)a->ifa_addr)->sin6_addr, addr, sizeof(addr));
-        } else {
-            continue;
-        }
+        if (a->ifa_addr->sa_family != AF_INET) continue;
+        if (is_virtual(a->ifa_name)) continue;
+        inet_ntop(AF_INET, &((struct sockaddr_in *)(void *)a->ifa_addr)->sin_addr, addr, sizeof(addr));
         pi = &out[n++];
         memset(pi, 0, sizeof(*pi));
         pi->kind = BS_PORT_NETWORK;
         snprintf(pi->path, sizeof(pi->path), "%s", addr);
         snprintf(pi->label, sizeof(pi->label), "%s", a->ifa_name);
-        snprintf(pi->detail, sizeof(pi->detail), "local address, link %s",
+        snprintf(pi->detail, sizeof(pi->detail), "IPv4 address of this computer, link %s",
                  (a->ifa_flags & IFF_RUNNING) ? "up" : "down");
         pi->usable = (a->ifa_flags & IFF_RUNNING) ? 1 : 0;
         if (!pi->usable) snprintf(pi->hint, sizeof(pi->hint), "cable unplugged or interface down");

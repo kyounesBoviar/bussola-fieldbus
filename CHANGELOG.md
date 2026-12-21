@@ -9,6 +9,9 @@
 - GitHub builds keep each system's download for 30 days.
 - macOS: the test simulator defines `_DARWIN_C_SOURCE` (`cfmakeraw`).
 - Logo and icon in `assets/logo/`.
+- Port list: system serial ports (Bluetooth, debug, Wi-Fi debug) marked not
+  usable; network list shows IPv4 on real interfaces only, without VPN
+  tunnels, bridges or IPv6 link-local addresses.
 
 ## 0.1.0 - 2026-12-21
 
