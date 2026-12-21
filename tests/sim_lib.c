@@ -1,4 +1,7 @@
 /* sim_lib.c - see sim_lib.h. Test code: POSIX only. */
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE /* macOS: keep cfmakeraw visible next to _XOPEN_SOURCE */
+#endif
 #ifndef _DEFAULT_SOURCE
 #define _DEFAULT_SOURCE
 #endif
