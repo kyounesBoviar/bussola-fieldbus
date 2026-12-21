@@ -7,7 +7,7 @@ possono usare, e che cosa risponde su una porta. La prima non trasmette mai;
 la seconda trasmette solo su richiesta dell'utente.
 
 \section{Elenco delle porte}
-\textit{Codice: \file{discovery/ports.c}, \code{platform/*/enum\_*.c}.}
+\textit{Codice: \file{discovery/ports.c}, \code{*/src/enum\_*.c}.}
 
 Ogni piattaforma riempie la stessa struttura: percorso da aprire, etichetta
 breve, dettaglio (driver o nome stabile), se l'utente può aprirla ora, e se
@@ -54,7 +54,7 @@ cui ogni sistema lo ottiene è diverso, perché i modelli di sicurezza sono
 diversi.
 
 \subsection{macOS, Apple Silicon e Intel}
-\textit{Codice: \file{platform/macos/}.}
+\textit{Codice: \file{macos/src/}.}
 \begin{itemize}
   \item Si apre il nodo call-out \file{/dev/cu.*}, mai \file{/dev/tty.*}, che
     attende il segnale di portante; un percorso \file{tty} viene rifiutato
@@ -76,7 +76,7 @@ diversi.
 \end{itemize}
 
 \subsection{Linux}
-\textit{Codice: \file{platform/linux/}.}
+\textit{Codice: \file{linux/src/}.}
 \begin{itemize}
   \item \code{O\_NOCTTY | O\_CLOEXEC}, \code{TIOCEXCL} e \code{flock} per
     l'uso esclusivo; un secondo programma riceve ``in uso''.
@@ -94,7 +94,7 @@ diversi.
 \end{itemize}
 
 \subsection{Windows}
-\textit{Codice: \file{platform/windows/}.}
+\textit{Codice: \file{windows/src/}.}
 \begin{itemize}
   \item \code{CreateFile} con modalità di condivisione 0 dà l'uso esclusivo;
     la forma \code{\textbackslash\textbackslash.\textbackslash COMn} è

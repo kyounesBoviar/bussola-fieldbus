@@ -1,5 +1,7 @@
-# build output
+# build output and downloads, made by each system's scripts
 build/
+dist/
+cmake-build/
 *.o
 *.obj
 *.exe
@@ -18,4 +20,5 @@ report/**/*.synctex.gz
 *.private.json
 private/
 .DS_Store
+# report copies left by latexmk (the release PDFs are report/Bussola-report-*.pdf)
 report/*/main.pdf

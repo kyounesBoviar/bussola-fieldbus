@@ -6,14 +6,35 @@
 Bussola needs only a C compiler. From the repository folder:
 
 \begin{lstlisting}[style=bssh]
-macOS     sh platform/macos/build.sh            (universal: add "universal")
-Linux     sh platform/linux/build.sh
-Windows   platform\windows\build.bat            (Visual Studio or MinGW-w64)
-Any       cmake -S . -B build/cmake && cmake --build build/cmake
+macOS     sh macos/build.sh            (universal: add "universal")
+Linux     sh linux/build.sh
+Windows   windows\build.bat            (Visual Studio or MinGW-w64)
+Any       cmake -S . -B cmake-build && cmake --build cmake-build
 \end{lstlisting}
 
 Adding \code{test} to a build script also runs the tests. The program is
-\file{build/<os>/bussola}.
+\file{<os>/build/bussola}.
+
+\section{Installing}
+
+Each system has its own folder with its installer (Table~\ref{tab:install}).
+No step needs administrator rights except a system-wide install, which asks
+for them explicitly.
+
+\begin{table}[ht]
+\centering\small
+\caption{Installing on each system.}
+\label{tab:install}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+System & Ready-made download & From the source \\
+\midrule
+Windows & \file{bussola-<version>-windows-x64.zip}: unzip and run \file{bussola.exe}; one self-contained program & \code{windows\textbackslash build.bat}; \code{make-dist.bat} makes the zip \\
+Linux & \file{bussola\_<version>\_amd64.deb}, or the \file{.tar.gz} with \file{install.sh}; a static program that runs on old distributions too & \code{sh linux/install.sh} (user) or \code{--system} \\
+macOS & \file{Bussola-<version>-macOS-universal.pkg}, Apple Silicon and Intel & \code{sh macos/install.sh}; \code{make-pkg.sh} makes the package \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{The home screen}
 
@@ -66,6 +87,6 @@ Command & Effect \\
 
 \section{Trying it without hardware}
 
-On macOS and Linux, \code{build/<os>/sim\_slave 2} starts a simulated Modbus
+On macOS and Linux, \code{<os>/build/sim\_slave 2} starts a simulated Modbus
 RTU device with unit 2 on a pseudo-terminal and prints its name; choose that
 port in step 4. \code{sim\_slave 2 ascii} simulates an ASCII device.

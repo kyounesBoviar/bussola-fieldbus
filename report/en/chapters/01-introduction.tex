@@ -55,8 +55,8 @@ Four principles run through the code and this report.
     measurement, cited where they are used, in the code comments and here.
   \item \textbf{One core, three platforms.} Protocol code exists once;
     only code that calls the operating system is written per system, in
-    \file{platform/macos}, \file{platform/linux} and
-    \file{platform/windows}.
+    \file{macos/src}, \file{linux/src} and
+    \file{windows/src}.
   \item \textbf{Data, not branches.} Interfaces build their menus from a
     catalog of families, protocols and media, so that adding a protocol
     does not change an interface (Section~\ref{sec:catalog}).

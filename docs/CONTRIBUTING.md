@@ -4,13 +4,13 @@
 
 | You add | Folder | Also |
 |---|---|---|
-| a protocol of an existing family | `families/<family>/<protocol>/` | a row in `core/catalog/catalog.c`, tests, a section in the report |
-| a new family | `families/<family>/` | catalog rows, report chapter |
-| a medium | `core/catalog/catalog.c` | its limits with the source and clause |
-| anything that calls the operating system | `platform/<os>/` | the same function for the other two systems |
+| a protocol of an existing family | `common/families/<family>/<protocol>/` | a row in `common/core/catalog/catalog.c`, tests, a section in the report |
+| a new family | `common/families/<family>/` | catalog rows, report chapter |
+| a medium | `common/core/catalog/catalog.c` | its limits with the source and clause |
+| anything that calls the operating system | `windows/src/`, `linux/src/` or `macos/src/` | the same function for the other two systems |
 
 The core, the families and the console include only ISO C headers and
-`platform/platform.h`.
+`common/platform/platform.h`.
 
 ## Coding rules
 
@@ -34,6 +34,6 @@ The report's chapter "Coding standard" gives the sources and reasons.
 
 ## Tests
 
-`sh platform/<os>/build.sh test` (or `platform\windows\build.bat test`) runs
+`sh <os>/build.sh test` (or `windows\build.bat test`) runs
 the unit tests, and on macOS and Linux the end-to-end tests against the
 simulator. Continuous integration runs them on all three systems.

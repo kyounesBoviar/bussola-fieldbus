@@ -4,7 +4,7 @@
 \section{Layers and folders}
 
 Bussola is organised in layers; each calls only the layers below it, and only
-\file{platform/} knows the operating system (Figure~\ref{fig:layers}).
+the system folders \file{macos/}, \file{linux/} and \file{windows/} know the operating system (Figure~\ref{fig:layers}).
 
 \begin{figure}[ht]
 \centering
@@ -14,21 +14,25 @@ Bussola is organised in layers; each calls only the layers below it, and only
 \end{figure}
 
 \begin{lstlisting}[style=bssh]
-include/            bussola.h (public), bs_version.h
-core/util/          error codes and their text
-core/codec/         CRC-16, LRC, value types, word order, hex
-core/catalog/       families, protocols, media, limits, sources
-core/link/          one byte pipe over a serial port or a TCP socket
-core/session/       request/reply state machine, retries, statistics, trace
-core/registry/      devices under test: model, JSON reader, files
-families/modbus/    common/  rtu/  ascii/  tcp/
-families/terminal/ monitor/ can/        planned
-discovery/          ports.c (listing), identify.c (identification)
-platform/macos|linux|windows/   serial, net, enum, sys, files
-cli/                console interface
-tests/              unit tests, end-to-end tests, simulator
-report/             this report, en/ and it/
+windows/src/  linux/src/  macos/src/    serial, net, enum, sys, files (one set per system)
+windows/  linux/  macos/                build, install and package scripts per system
+common/include/      bussola.h (public), bs_version.h
+common/core/util/    error codes and their text
+common/core/codec/   CRC-16, LRC, value types, word order, hex
+common/core/catalog/ families, protocols, media, limits, sources
+common/core/link/    one byte pipe over a serial port or a TCP socket
+common/core/session/ request/reply state machine, retries, statistics, trace
+common/core/registry/ devices under test: model, JSON reader, files
+common/families/     modbus/ (common/ rtu/ ascii/ tcp/); terminal/ monitor/ can/ planned
+common/discovery/    ports.c (listing), identify.c (identification)
+common/platform/     platform.h: the contract each system folder fulfils
+common/cli/          console interface
+common/tests/        unit tests, end-to-end tests, simulator
+report/              this report, en/ and it/
 \end{lstlisting}
+
+In the rest of this report, paths of shared code (\file{core/}, \file{families/},
+\file{discovery/}, \file{cli/}, \file{tests/}) are under \file{common/}.
 
 \section{Objects in C}
 

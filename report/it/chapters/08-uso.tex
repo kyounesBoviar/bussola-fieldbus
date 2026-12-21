@@ -6,14 +6,35 @@
 Bussola richiede solo un compilatore C. Dalla cartella del repository:
 
 \begin{lstlisting}[style=bssh]
-macOS     sh platform/macos/build.sh            (universale: aggiungere "universal")
-Linux     sh platform/linux/build.sh
-Windows   platform\windows\build.bat            (Visual Studio o MinGW-w64)
-Tutti     cmake -S . -B build/cmake && cmake --build build/cmake
+macOS     sh macos/build.sh            (universale: aggiungere "universal")
+Linux     sh linux/build.sh
+Windows   windows\build.bat            (Visual Studio o MinGW-w64)
+Tutti     cmake -S . -B cmake-build && cmake --build cmake-build
 \end{lstlisting}
 
 Aggiungendo \code{test} a uno script di compilazione si eseguono anche le
-prove. Il programma è \file{build/<os>/bussola}.
+prove. Il programma è \file{<os>/build/bussola}.
+
+\section{Installazione}
+
+Ogni sistema ha la sua cartella con il suo programma di installazione (Table~\ref{tab:install}).
+Nessun passo richiede diritti di amministratore, tranne l'installazione per
+tutti gli utenti, che li chiede esplicitamente.
+
+\begin{table}[ht]
+\centering\small
+\caption{Installazione su ogni sistema.}
+\label{tab:install}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Sistema & Pacchetto pronto & Dal sorgente \\
+\midrule
+Windows & \file{bussola-<version>-windows-x64.zip}: estrarre ed eseguire \file{bussola.exe}; un solo programma autonomo & \code{windows\textbackslash build.bat}; \code{make-dist.bat} crea lo zip \\
+Linux & \file{bussola\_<version>\_amd64.deb}, oppure il \file{.tar.gz} con \file{install.sh}; un programma statico che funziona anche su distribuzioni vecchie & \code{sh linux/install.sh} (utente) oppure \code{--system} \\
+macOS & \file{Bussola-<version>-macOS-universal.pkg}, Apple Silicon e Intel & \code{sh macos/install.sh}; \code{make-pkg.sh} crea il pacchetto \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{La schermata iniziale}
 
@@ -67,6 +88,6 @@ Comando & Effetto \\
 
 \section{Provarla senza hardware}
 
-Su macOS e Linux, \code{build/<os>/sim\_slave 2} avvia un dispositivo Modbus RTU
+Su macOS e Linux, \code{<os>/build/sim\_slave 2} avvia un dispositivo Modbus RTU
 simulato con unità 2 su un terminale virtuale e ne stampa il nome; scegliere
 quella porta al passo 4. \code{sim\_slave 2 ascii} simula un dispositivo ASCII.

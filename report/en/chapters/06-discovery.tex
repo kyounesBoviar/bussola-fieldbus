@@ -7,7 +7,7 @@ be used, and what answers on a port. The first never transmits; the second
 transmits only on the user's request.
 
 \section{Listing ports}
-\textit{Code: \file{discovery/ports.c}, \code{platform/*/enum\_*.c}.}
+\textit{Code: \file{discovery/ports.c}, \code{*/src/enum\_*.c}.}
 
 Each platform fills the same structure: path to open, short label, detail
 (driver or stable name), whether this user may open it now, and if not, why
@@ -51,7 +51,7 @@ only as a TCP client, and keeps device files private. How each system
 achieves this differs, because their security models differ.
 
 \subsection{macOS, Apple Silicon and Intel}
-\textit{Code: \file{platform/macos/}.}
+\textit{Code: \file{macos/src/}.}
 \begin{itemize}
   \item The call-out node \file{/dev/cu.*} is opened, never \file{/dev/tty.*},
     which waits for carrier detect; a \file{tty} path is refused with the
@@ -70,7 +70,7 @@ achieves this differs, because their security models differ.
 \end{itemize}
 
 \subsection{Linux}
-\textit{Code: \file{platform/linux/}.}
+\textit{Code: \file{linux/src/}.}
 \begin{itemize}
   \item \code{O\_NOCTTY | O\_CLOEXEC}, \code{TIOCEXCL} and \code{flock} for
     exclusive use; a second program gets ``in use''.
@@ -87,7 +87,7 @@ achieves this differs, because their security models differ.
 \end{itemize}
 
 \subsection{Windows}
-\textit{Code: \file{platform/windows/}.}
+\textit{Code: \file{windows/src/}.}
 \begin{itemize}
   \item \code{CreateFile} with share mode 0 gives exclusive use; the
     \code{\textbackslash\textbackslash.\textbackslash COMn} form is required

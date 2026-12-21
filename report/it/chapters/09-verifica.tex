@@ -39,13 +39,17 @@ atomica e cancellazione.
 
 \section{Compilazioni}
 
-Il 21 dicembre 2026 la compilazione Linux (gcc e clang) e quella Windows
-(MinGW-w64, compilazione incrociata) non hanno prodotto
-avvisi con le opzioni \code{-Wall}, \code{-Wextra}, \code{-Wconversion} e
-\code{-pedantic}. La compilazione macOS non era
-eseguibile nell'ambiente in cui è stata scritta questa versione;
-l'integrazione continua (\file{.github/workflows/build.yml}) compila e prova
-su macchine macOS, Linux e Windows a ogni push, e il primo push la confermerà.
+Il 21 dicembre 2026 la compilazione Linux (gcc, clang e una compilazione
+statica con musl) e quella Windows (MinGW-w64, compilazione incrociata) non
+hanno prodotto avvisi con le opzioni \code{-Wall}, \code{-Wextra},
+\code{-Wconversion} e \code{-pedantic}. Lo stesso giorno, su un Mac Apple
+Silicon, la compilazione macOS ha superato tutti i 62 controlli unitari e i 37
+end-to-end, dopo una correzione: il simulatore di prova ora definisce
+\code{\_DARWIN\_C\_SOURCE}, perché macOS nasconde \code{cfmakeraw} in modalità
+POSIX stretta. Su GitHub l'integrazione continua
+(\file{.github/workflows/build.yml}) compila e prova su macchine Linux, Windows
+(compilatore Microsoft) e macOS a ogni push e conserva per 30 giorni il
+pacchetto di ogni sistema.
 
 \section{Piano di prova al banco}
 

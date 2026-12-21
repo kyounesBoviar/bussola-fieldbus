@@ -10,7 +10,7 @@
 \toprule
 Source & Role & How it is applied \\
 \midrule
-ISO/IEC 9899:1999 \cite{iso-c99} & the language & \code{-std=c99 -pedantic}; no compiler extensions outside \file{platform/} \\
+ISO/IEC 9899:1999 \cite{iso-c99} & the language & \code{-std=c99 -pedantic}; no compiler extensions outside \file{<os>/src/} \\
 MISRA C:2025 \cite{misra-c-2025} & error prevention through a safer subset & mandatory rules always; others tailored; departures recorded \\
 SEI CERT C \cite{cert-c-2016} & safety of untrusted input & every length checked against the specification limit before any index \\
 Schreiner \cite{schreiner-1993} & structure & interfaces as structures of function pointers \\
@@ -64,7 +64,7 @@ Fixed buffers & \code{BS\_FRAME\_MAX} in \file{core/session/session.h} \\
 Error codes & \code{core/util/bs\_err.h} \\
 Clause comments & \file{families/modbus/*/} headers of each file \\
 Untrusted input & \file{core/registry/json.c}, \code{bs\_dut\_file\_name} \\
-Platform isolation & only \file{platform/*/} includes system headers \\
+Platform isolation & only \file{*/src/} includes system headers \\
 \bottomrule
 \end{tabularx}
 \end{table}

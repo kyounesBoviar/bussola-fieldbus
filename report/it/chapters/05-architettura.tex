@@ -4,7 +4,7 @@
 \section{Livelli e cartelle}
 
 Bussola è organizzata a livelli; ognuno chiama solo i livelli sottostanti, e
-solo \file{platform/} conosce il sistema operativo (Figura~\ref{fig:layers}).
+solo le cartelle di sistema \file{macos/}, \file{linux/} e \file{windows/} conoscono il sistema operativo (Figura~\ref{fig:layers}).
 
 \begin{figure}[ht]
 \centering
@@ -14,21 +14,25 @@ solo \file{platform/} conosce il sistema operativo (Figura~\ref{fig:layers}).
 \end{figure}
 
 \begin{lstlisting}[style=bssh]
-include/            bussola.h (pubblico), bs_version.h
-core/util/          codici di errore e loro testo
-core/codec/         CRC-16, LRC, tipi di valore, ordine delle parole, esadecimale
-core/catalog/       famiglie, protocolli, mezzi, limiti, fonti
-core/link/          un canale di byte su porta seriale o socket TCP
-core/session/       macchina a stati richiesta/risposta, tentativi, statistiche, traccia
-core/registry/      dispositivi in prova: modello, lettore JSON, file
-families/modbus/    common/  rtu/  ascii/  tcp/
-families/terminal/ monitor/ can/        previste
-discovery/          ports.c (elenco), identify.c (identificazione)
-platform/macos|linux|windows/   serial, net, enum, sys, files
-cli/                interfaccia console
-tests/              prove unitarie, prove end-to-end, simulatore
-report/             questa relazione, en/ e it/
+windows/src/  linux/src/  macos/src/    serial, net, enum, sys, files (una serie per sistema)
+windows/  linux/  macos/                script di compilazione, installazione e pacchetto per sistema
+common/include/      bussola.h (public), bs_version.h
+common/core/util/    codici di errore e loro testo
+common/core/codec/   CRC-16, LRC, tipi di valore, ordine delle parole, esadecimale
+common/core/catalog/ famiglie, protocolli, mezzi, limiti, fonti
+common/core/link/    un canale di byte su porta seriale o socket TCP
+common/core/session/ macchina a stati richiesta/risposta, tentativi, statistiche, traccia
+common/core/registry/ dispositivi in prova: modello, lettore JSON, file
+common/families/     modbus/ (common/ rtu/ ascii/ tcp/); terminal/ monitor/ can/ previste
+common/discovery/    ports.c (elenco), identify.c (identificazione)
+common/platform/     platform.h: il contratto che ogni cartella di sistema rispetta
+common/cli/          interfaccia console
+common/tests/        prove unitarie, prove end-to-end, simulatore
+report/              questa relazione, en/ e it/
 \end{lstlisting}
+
+Nel resto della relazione i percorsi del codice comune (\file{core/}, \file{families/},
+\file{discovery/}, \file{cli/}, \file{tests/}) si trovano in \file{common/}.
 
 \section{Oggetti in C}
 

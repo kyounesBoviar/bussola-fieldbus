@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bussola icon">
+<title>Bussola icon</title>
+<circle cx="100" cy="100" r="84" fill="none" stroke="#12343b" stroke-width="5"/>
+<path d="M118.4 31.4 L119.9 25.6 M135.5 38.5 L138.5 33.3 M150.2 49.8 L154.4 45.6 M161.5 64.5 L166.7 61.5 M168.6 81.6 L174.4 80.1 M168.6 118.4 L174.4 119.9 M161.5 135.5 L166.7 138.5 M150.2 150.2 L154.4 154.4 M135.5 161.5 L138.5 166.7 M118.4 168.6 L119.9 174.4 M81.6 168.6 L80.1 174.4 M64.5 161.5 L61.5 166.7 M49.8 150.2 L45.6 154.4 M38.5 135.5 L33.3 138.5 M31.4 118.4 L25.6 119.9 M31.4 81.6 L25.6 80.1 M38.5 64.5 L33.3 61.5 M49.8 49.8 L45.6 45.6 M64.5 38.5 L61.5 33.3 M81.6 31.4 L80.1 25.6" fill="none" stroke="#12343b" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M91 17 L100 1 L109 17 Z" fill="#1f9a55"/>
+<path d="M183 91 L199 100 L183 109 Z" fill="#12343b"/>
+<path d="M91 183 L100 199 L109 183 Z" fill="#12343b"/>
+<path d="M17 91 L1 100 L17 109 Z" fill="#12343b"/>
+<circle cx="100" cy="100" r="66" fill="#1f9a55"/>
+<path d="M70 50 V150 H104 A26 26 0 0 0 104 98 H70 M70 50 H100 A24 24 0 0 1 100 98" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(0 2)" d="M80 72.0 L81 65.1 L82 60.8 L83 59.7 L84 61.7 L85 66.0 L86 71.2 L87 76.0 L88 79.2 L89 80.3 L90 79.2 L91 76.5 L92 73.1 L93 69.8 L94 67.4 L95 66.5 L96 67.0 L97 68.6 L98 70.9 L99 73.2 L100 74.9 L101 75.7 L102 75.5 L103 74.5 L104 73.0 L105 71.4 L106 70.2 L107 69.6 L108 69.6 L109 70.2 L110 71.2 L111 72.2 L112 73.1 L113 73.6 L114 73.6 L115 73.3 L116 72.7 L117 71.9 L118 71.3" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M80 121 H92 L96 109 L101 133 L105 121 H122" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M82 143 Q101 131 120 143" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+</svg>

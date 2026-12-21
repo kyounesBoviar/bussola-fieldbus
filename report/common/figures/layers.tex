@@ -1,7 +1,7 @@
 % layers.tex - code layers; dependencies point downwards only.
 \begin{tikzpicture}[node distance=4mm and 3mm]
   \node[box, minimum width=62mm] (cli) {\LL{Console interface}{Interfaccia console}\\ \file{cli/}};
-  \node[box, minimum width=62mm, right=4mm of cli] (app) {\LL{Native apps (later)}{App native (in futuro)}\\ \file{platform/*/app}};
+  \node[box, minimum width=62mm, right=4mm of cli] (app) {\LL{Native apps (later)}{App native (in futuro)}\\ \file{<os>/app}};
   \node[core, minimum width=128mm, below=6mm of $(cli.south)!0.5!(app.south)$] (api) {\LL{Public header}{Header pubblico} \file{include/bussola.h}};
   \node[core, minimum width=40mm, below=6mm of api.south west, anchor=north west] (cat) {\LL{Catalog}{Catalogo}\\ \file{core/catalog}};
   \node[core, minimum width=40mm, right=4mm of cat] (ses) {\LL{Session}{Sessione}\\ \file{core/session}};
@@ -9,9 +9,9 @@
   \node[core, minimum width=62mm, below=6mm of cat.south west, anchor=north west] (fam) {\LL{Families}{Famiglie}: \file{families/modbus}\\ \file{common/ rtu/ ascii/ tcp/}};
   \node[core, minimum width=62mm, right=4mm of fam] (disc) {\LL{Discovery}{Rilevamento}\\ \file{discovery/}};
   \node[core, minimum width=128mm, below=6mm of fam.south west, anchor=north west] (link) {\LL{Links and codecs}{Collegamenti e codifiche}: \file{core/link}, \file{core/codec}, \file{core/util}};
-  \node[box, minimum width=40mm, below=6mm of link.south west, anchor=north west] (mac) {\file{platform/macos}\\ termios, \file{/dev/cu.*}};
-  \node[box, minimum width=40mm, right=4mm of mac] (lin) {\file{platform/linux}\\ termios, \file{/sys/class/tty}};
-  \node[box, minimum width=40mm, right=4mm of lin] (win) {\file{platform/windows}\\ Win32 COM, Winsock};
+  \node[box, minimum width=40mm, below=6mm of link.south west, anchor=north west] (mac) {\file{macos/src}\\ termios, \file{/dev/cu.*}};
+  \node[box, minimum width=40mm, right=4mm of mac] (lin) {\file{linux/src}\\ termios, \file{/sys/class/tty}};
+  \node[box, minimum width=40mm, right=4mm of lin] (win) {\file{windows/src}\\ Win32 COM, Winsock};
   \draw[arr] (cli.south) -- (cli.south |- api.north);
   \draw[arr] (app.south) -- (app.south |- api.north);
   \draw[arr] (ses.north |- api.south) -- (ses.north);

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/bussola-logo-dark.svg">
+    <img src="assets/logo/bussola-logo.svg" alt="Bussola, bench tool for fieldbus devices" width="560">
+  </picture>
+</p>
+
 # Bussola
 
 Bench tool for fieldbus devices under test. Version 0.1 covers the **Modbus**
@@ -20,38 +27,47 @@ versions included, and needs nothing installed but a C compiler.
 - Talks to it: read, write, raw frames, address scan, repeat, a named register
   map decoded with type, scale and unit, statistics and a frame trace.
 
-## Build and run
+## Get it
 
-| System | Command (from this folder) | Needs |
+Each system has its own folder with its code, its build script and its
+installer. The code shared by all three is in `common/`.
+
+| System | Ready-made download | From the source |
 |---|---|---|
-| macOS 10.13 and newer | `sh platform/macos/build.sh` (add `universal` for arm64 + x86_64) | Command Line Tools (`xcode-select --install`) |
-| Linux | `sh platform/linux/build.sh` | gcc or clang |
-| Windows 7 and newer | `platform\windows\build.bat` | Visual Studio 2015 or newer, or MinGW-w64 |
-| Any, with CMake 3.10+ | `cmake -S . -B build/cmake && cmake --build build/cmake` | CMake |
+| **Windows** 7 and newer, 64-bit | `bussola-<version>-windows-x64.zip`: unzip, run `bussola.exe` (no installation, no admin rights) | `windows\build.bat` (Visual Studio 2015+ or MinGW-w64) |
+| **Linux**, any distribution | `bussola_<version>_amd64.deb` (`sudo apt install ./…deb`), or `bussola-<version>-linux-x86_64.tar.gz` with `install.sh` | `sh linux/install.sh` (gcc or clang) |
+| **macOS** 10.13 and newer, Apple Silicon and Intel | `Bussola-<version>-macOS-universal.pkg` (made with `sh macos/make-pkg.sh`) | `sh macos/install.sh` (Command Line Tools) |
 
-Add `test` to any build script to run the tests. Then start
-`build/<os>/bussola` (`bussola.exe` on Windows).
+Downloads are attached to each [release](../../releases), and every build on
+GitHub keeps them for 30 days under the run's *Artifacts*. Details, security
+notes and uninstalling: [`windows/`](windows/README.md),
+[`linux/`](linux/README.md), [`macos/`](macos/README.md).
 
-Try it without hardware (macOS, Linux): run `build/<os>/sim_slave 2` in one
+Build only: `sh macos/build.sh`, `sh linux/build.sh` or `windows\build.bat`;
+add `test` to run the tests. The program is then `<system>/build/bussola`
+(`bussola.exe` on Windows). With CMake 3.10+:
+`cmake -S . -B cmake-build && cmake --build cmake-build`.
+
+Try it without hardware (macOS, Linux): run `<system>/build/sim_slave 2` in one
 terminal; it prints a port name. Use that port in Bussola with unit 2.
 
 ## Where things are
 
 ```
-include/        public header for interfaces
-core/           shared C99 core, no operating-system calls
-  catalog/      families, protocols, media, limits and sources (data)
-  session/      request/reply state machine, retries, statistics, trace
-  registry/     devices under test: JSON files
-  link/ codec/ util/
-families/
-  modbus/       common/ (PDU, functions)  rtu/  ascii/  tcp/
-  terminal/  monitor/  can/        planned
-discovery/      port listing and protocol identification
-platform/       one folder per system: macos/  linux/  windows/
-cli/            the console interface
-tests/          unit tests, end-to-end tests, simulator
+windows/        Windows: src/ (COM ports, Winsock), build.bat, make-dist.bat
+linux/          Linux:   src/ (termios, /sys/class/tty), build.sh, install.sh, make-dist.sh
+macos/          macOS:   src/ (termios, /dev/cu.*), build.sh, install.sh, make-pkg.sh
+common/         code shared by the three systems, no operating-system calls
+  include/      public header for interfaces
+  core/         catalog/ session/ registry/ link/ codec/ util/
+  families/     modbus/ (common/ rtu/ ascii/ tcp/); terminal/ monitor/ can/ planned
+  discovery/    port listing and protocol identification
+  platform/     platform.h: the contract each system folder fulfils
+  cli/          the console interface
+  tests/        unit tests, end-to-end tests, simulator
 report/         technical report in LaTeX: en/ and it/
+assets/logo/    logo and icon
+docs/ examples/ contributing, security, example device files
 ```
 
 ## Saved devices
@@ -80,3 +96,19 @@ in `docs/CONTRIBUTING.md`.
 ## License
 
 MIT, see `LICENSE`.
+
+## Logo
+
+The logo and the icon are in [`assets/logo`](assets/logo): SVG for documents
+and the web, PNG icons from 16 to 1024 px for applications. The mark is a
+compass holding a **B**: a vibration trace in the upper half and a monitoring
+pulse in the lower half, on green. Text in the SVG files is drawn as outlines
+(Space Grotesk and Inter, SIL Open Font License), so no font is needed.
+
+<!-- Organisation logo: add the official file as assets/logo/boviar-logo.svg,
+     then remove this comment's first and last line to show it.
+<p align="center">
+  <sub>Developed at</sub><br>
+  <img src="assets/logo/boviar-logo.svg" alt="BOVIAR" height="40">
+</p>
+-->

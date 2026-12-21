@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0, layout of 21 December 2026
+
+- One folder per system: `windows/`, `linux/`, `macos/`, each with `src/`,
+  build, install and package scripts; shared code moved to `common/`.
+- Downloads: Windows zip with a self-contained `bussola.exe`; Linux `.deb`
+  and `.tar.gz` with a static program; macOS universal `.pkg`.
+- GitHub builds keep each system's download for 30 days.
+- macOS: the test simulator defines `_DARWIN_C_SOURCE` (`cfmakeraw`).
+- Logo and icon in `assets/logo/`.
+
 ## 0.1.0 - 2026-12-21
 
 First version.

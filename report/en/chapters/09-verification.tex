@@ -35,12 +35,15 @@ atomic replacement and deletion.
 
 \section{Builds}
 
-On 21 December 2026 the Linux build (gcc and clang) and the Windows build
-(MinGW-w64, cross-compiled) produced no warnings with
-\code{-Wall -Wextra -Wconversion -pedantic}. The macOS build could not be run
-in the environment where this version was written; continuous integration
-(\file{.github/workflows/build.yml}) builds and tests on macOS, Linux and
-Windows runners at every push, and the first push will confirm it.
+On 21 December 2026 the Linux build (gcc, clang and a static build with
+musl) and the Windows build (MinGW-w64, cross-compiled) produced no warnings
+with \code{-Wall -Wextra -Wconversion -pedantic}. The same day, on an Apple
+Silicon Mac, the macOS build passed all 62 unit and 37 end-to-end checks,
+after one fix: the test simulator now defines \code{\_DARWIN\_C\_SOURCE}, because
+macOS hides \code{cfmakeraw} under strict POSIX. On GitHub, continuous
+integration (\file{.github/workflows/build.yml}) builds and tests on Linux,
+Windows (Microsoft compiler) and macOS runners at every push and keeps each
+system's download for 30 days.
 
 \section{Bench test plan}
 

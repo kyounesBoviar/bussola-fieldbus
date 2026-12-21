@@ -1,4 +1,5 @@
-# Builds and tests Bussola on the three systems at every push and pull request.
+# Builds and tests Bussola on the three systems at every push and pull request,
+# and keeps each system's download for 30 days under the run's Artifacts.
 name: build
 on: [push, pull_request]
 permissions:
@@ -8,16 +9,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sh platform/linux/build.sh test
+      - run: sudo apt-get install -y -q musl-tools
+      - run: sh linux/make-dist.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bussola-linux
+          path: linux/dist/
+          retention-days: 30
   macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sh platform/macos/build.sh test
+      - run: sh macos/make-pkg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bussola-macos
+          path: macos/dist/
+          retention-days: 30
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ilammy/msvc-dev-cmd@v1
-      - run: platform\windows\build.bat test
+      - run: windows\make-dist.bat
         shell: cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bussola-windows
+          path: windows/dist/
+          retention-days: 30
