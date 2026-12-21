@@ -1,0 +1,62 @@
+% preamble.tex - shared by report/en/main.tex and report/it/main.tex.
+% Each main.tex sets \italiantrue or \italianfalse before \input of this file.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=25mm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{bsteal}{HTML}{0F766E}
+\definecolor{bsgray}{HTML}{4B5563}
+\definecolor{bslight}{HTML}{ECFDF5}
+\definecolor{bsorange}{HTML}{C2410C}
+
+% Bilingual labels inside shared figures: \LL{English}{Italiano}
+\newcommand{\LL}[2]{\ifitalian #2\else #1\fi}
+% Paths and code words
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\lstdefinestyle{bsc}{
+  language=C, basicstyle=\ttfamily\small, keywordstyle=\color{bsteal}\bfseries,
+  commentstyle=\color{bsgray}\itshape, stringstyle=\color{bsorange},
+  columns=fullflexible, keepspaces=true, breaklines=true, frame=single,
+  rulecolor=\color{bsgray!40}, xleftmargin=2mm, xrightmargin=2mm, showstringspaces=false}
+\lstdefinestyle{bssh}{
+  language={}, keywordstyle={},
+  basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true,
+  breaklines=true, frame=single, rulecolor=\color{bsgray!40}, xleftmargin=2mm, xrightmargin=2mm}
+\lstset{style=bsc}
+
+\tikzset{
+  box/.style={draw=bsgray, rounded corners=2pt, fill=white, minimum height=9mm,
+    align=center, font=\small, inner sep=3pt},
+  core/.style={box, draw=bsteal, fill=bslight},
+  arr/.style={-{Stealth[length=2mm]}, draw=bsgray, thick},
+  wire/.style={draw=bsteal, line width=1.6pt},
+  stub/.style={draw=bsgray, thick}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Bussola 0.1.0}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{3pt}

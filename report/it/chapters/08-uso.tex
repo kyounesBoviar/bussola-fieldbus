@@ -1,0 +1,72 @@
+\chapter{Usare Bussola}
+\label{ch:usage}
+
+\section{Compilazione}
+
+Bussola richiede solo un compilatore C. Dalla cartella del repository:
+
+\begin{lstlisting}[style=bssh]
+macOS     sh platform/macos/build.sh            (universale: aggiungere "universal")
+Linux     sh platform/linux/build.sh
+Windows   platform\windows\build.bat            (Visual Studio o MinGW-w64)
+Tutti     cmake -S . -B build/cmake && cmake --build build/cmake
+\end{lstlisting}
+
+Aggiungendo \code{test} a uno script di compilazione si eseguono anche le
+prove. Il programma è \file{build/<os>/bussola}.
+
+\section{La schermata iniziale}
+
+La schermata iniziale elenca i dispositivi in prova salvati, raggruppati per
+famiglia, come la barra laterale del prototipo di interfaccia; le famiglie
+previste sono indicate come tali.
+
+\begin{lstlisting}[style=bssh]
+ Bussola 0.1.0 - bench tool for fieldbus devices                  macos arm64
+ Devices under test   (saved in ~/Library/Application Support/Bussola/devices)
+   Modbus
+    1  Bench board A            modbus-rtu   rs485-2w   /dev/cu.usbserial-X id 2
+   Serial terminal  (planned)
+ [number] open   n new   p ports   i identify   d <number> delete   h help   q quit
+\end{lstlisting}
+
+\section{Descrivere un dispositivo in prova}
+
+\code{n} avvia sei passi (Figura~\ref{fig:flow}). Il passo 3 mostra disegno e
+limiti del mezzo scelto con la loro fonte; il passo 4 elenca le porte trovate
+dal rilevamento, con il motivo quando una non si può usare.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{\input{../common/figures/flow}}
+\caption{Passi per descrivere e salvare un dispositivo in prova.}
+\label{fig:flow}
+\end{figure}
+
+\section{Comandi della console}
+
+\begin{table}[!h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Comando & Effetto \\
+\midrule
+\code{read <addr> [qty] [h|i]} & legge registri con FC03 o FC04 \\
+\code{write <addr> <value>}, \code{writem <addr> <v>...} & FC06, FC16 \\
+\code{regs} & legge la mappa dei registri con nome, decodificata con tipo, scala e unità; i registri vicini sono uniti in una sola richiesta \\
+\code{addreg}, \code{delreg} & modifica la mappa dei registri \\
+\code{raw <hex>}, \code{rawx <hex>} & invia unità e PDU con il controllo aggiunto, oppure i byte esattamente come scritti \\
+\code{scan [from] [to]} & elenca gli indirizzi che rispondono \\
+\code{repeat <ms> <comando>} & ripete fino a Invio \\
+\code{stats}, \code{trace on|off} & statistiche; mostra ogni trama con il suo tempo \\
+\code{show}, \code{set <chiave> <valore>}, \code{save} & impostazioni del dispositivo in prova \\
+\code{topology}, \code{ports} & disegno e limiti; elenco porte \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Provarla senza hardware}
+
+Su macOS e Linux, \code{build/<os>/sim\_slave 2} avvia un dispositivo Modbus RTU
+simulato con unità 2 su un terminale virtuale e ne stampa il nome; scegliere
+quella porta al passo 4. \code{sim\_slave 2 ascii} simula un dispositivo ASCII.

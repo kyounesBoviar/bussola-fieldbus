@@ -1,0 +1,66 @@
+\chapter{Introduction}
+
+Bussola is a bench tool for talking to fieldbus devices while they are
+developed and tested. Version 0.1.0 covers the Modbus family in its three
+variants (RTU, ASCII, TCP) over the serial and Ethernet media that the
+literature associates with it, and runs the same way on macOS, Linux and
+Windows. This report records what the program does, which standards it
+follows, where each part of the code lives, and why each design decision was
+taken, with its source.
+
+\section{Scope of version 0.1.0}
+
+\begin{itemize}
+  \item \textbf{Family}: Modbus, with RTU, ASCII and TCP framings kept in
+    separate folders over one common application layer
+    (Chapter~\ref{ch:modbus}). Serial terminal, bus monitor and CAN are
+    declared in the catalog as planned families (Chapter~\ref{ch:future}).
+  \item \textbf{Media}: RS-232, RS-422, RS-485 two-wire and four-wire for the
+    serial variants; Ethernet, 10BASE-T1L, 10BASE-T1S and 10BASE-T1M for
+    Modbus TCP (Chapter~\ref{ch:physical}).
+  \item \textbf{Discovery}: listing of serial ports and network interfaces on
+    each operating system, and identification of the serial settings a
+    Modbus device answers on (Chapter~\ref{ch:discovery}).
+  \item \textbf{Devices under test}: a developer describes a device once,
+    gives it a name and saves it; the file records the port for each
+    operating system and the system it was saved on
+    (Section~\ref{sec:registry}).
+  \item \textbf{Interface}: a console that looks the same on the three
+    systems, following the interface prototype of the project
+    (Chapter~\ref{ch:usage}).
+\end{itemize}
+
+\section{Terminology}
+
+\begin{description}
+  \item[Device under test (DUT)] the device being developed or verified, as
+    described and saved in Bussola: name, family, protocol, medium, port,
+    parameters and register map.
+  \item[Family] a group of protocols sharing an application layer (Modbus) or
+    a way of working (serial terminal, bus monitor, CAN).
+  \item[Medium] the physical layer and its topology: RS-485 two-wire bus,
+    10BASE-T1S mixing segment, and so on.
+  \item[Master, client; slave, server] the Modbus documents use client and
+    server for TCP and master and slave for serial lines; this report follows
+    the document it cites.
+\end{description}
+
+\section{Design principles}
+
+Four principles run through the code and this report.
+
+\begin{enumerate}
+  \item \textbf{Every number has a source.} Limits, timings and defaults are
+    taken from a standard, an application report or a peer-reviewed
+    measurement, cited where they are used, in the code comments and here.
+  \item \textbf{One core, three platforms.} Protocol code exists once;
+    only code that calls the operating system is written per system, in
+    \file{platform/macos}, \file{platform/linux} and
+    \file{platform/windows}.
+  \item \textbf{Data, not branches.} Interfaces build their menus from a
+    catalog of families, protocols and media, so that adding a protocol
+    does not change an interface (Section~\ref{sec:catalog}).
+  \item \textbf{Old machines count.} Bussola builds with a C99 compiler
+    alone and runs from macOS 10.13, Windows 7 and any maintained Linux
+    (Section~\ref{sec:old}).
+\end{enumerate}

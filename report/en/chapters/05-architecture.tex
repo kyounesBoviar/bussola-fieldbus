@@ -1,0 +1,119 @@
+\chapter{Software architecture}
+\label{ch:architecture}
+
+\section{Layers and folders}
+
+Bussola is organised in layers; each calls only the layers below it, and only
+\file{platform/} knows the operating system (Figure~\ref{fig:layers}).
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{\input{../common/figures/layers}}
+\caption{Layers of the code. Arrows point from caller to callee.}
+\label{fig:layers}
+\end{figure}
+
+\begin{lstlisting}[style=bssh]
+include/            bussola.h (public), bs_version.h
+core/util/          error codes and their text
+core/codec/         CRC-16, LRC, value types, word order, hex
+core/catalog/       families, protocols, media, limits, sources
+core/link/          one byte pipe over a serial port or a TCP socket
+core/session/       request/reply state machine, retries, statistics, trace
+core/registry/      devices under test: model, JSON reader, files
+families/modbus/    common/  rtu/  ascii/  tcp/
+families/terminal/ monitor/ can/        planned
+discovery/          ports.c (listing), identify.c (identification)
+platform/macos|linux|windows/   serial, net, enum, sys, files
+cli/                console interface
+tests/              unit tests, end-to-end tests, simulator
+report/             this report, en/ and it/
+\end{lstlisting}
+
+\section{Objects in C}
+
+C has no classes, so Bussola uses the pattern of Schreiner
+\cite{schreiner-1993}: an interface is a structure of function pointers, an
+object holds a pointer to its interface, and its fields are used only inside
+its own file. The link (\file{core/link/link.h}) and the Modbus framing
+(Chapter~\ref{ch:modbus}) are such objects: the session writes and reads
+through \code{link->ops} without knowing whether a serial port or a socket is
+behind it, and the Modbus functions call \code{m->framing} without knowing
+the variant. A new protocol or link is a new file that fills the interface;
+no existing file changes.
+
+\section{The catalog: dynamic by data}
+\label{sec:catalog}
+\textit{Code: \file{core/catalog/catalog.c}.}
+
+Interfaces never contain a list of families, protocols or media. They ask the
+catalog (\code{bs\_cat\_families}, \code{bs\_cat\_protocols},
+\code{bs\_cat\_media}) and build their menus, drawings and limit tables from
+the answer. A family has an \code{available} flag, so planned families are
+shown but not selectable. A medium carries its topology, limits, source and
+drawing. The tables are compiled in; loading families as run-time plug-ins
+was left out of version 0.1.0 because it would add a binary interface to keep
+stable on three systems.
+
+\section{The session}
+\label{sec:session}
+\textit{Code: \file{core/session/session.c}.}
+
+A session is one conversation with one device under test. It is a state
+machine (Figure~\ref{fig:session}) that never blocks for long: the caller
+calls \code{bs\_session\_poll}, which reads for at most 5\,ms and moves on
+received bytes and expired timers; \code{bs\_session\_run} polls until the
+request is done. The protocol tells the session when a reply is complete
+through a check function, so the session holds no protocol knowledge.
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{../common/figures/session}}
+\caption{Session state machine.}
+\label{fig:session}
+\end{figure}
+
+In WAIT\_REPLY the session removes the echo of its own request when the device
+setting asks for it, ends the frame when the check function says it is
+complete or after \code{silence\_ms} without bytes, and on timeout resends
+while retries remain. Every transition updates the statistics, and every frame
+goes to the trace callback with its time.
+
+\section{The device registry}
+\label{sec:registry}
+\textit{Code: \file{core/registry/dut.c}, \file{core/registry/json.c}.}
+
+A device under test is one JSON file \cite{rfc8259} in the user's folder,
+never in the repository. The format is named and versioned
+(\code{"format": "bussola-device/1"}); a file of another format is refused.
+Because the same adapter is \file{/dev/cu.usbserial-X} on macOS,
+\file{/dev/ttyUSB0} on Linux and \file{COM5} on Windows, the port is stored
+once per system, and the file records the system, version, architecture,
+Bussola version and time it was saved on:
+
+\begin{lstlisting}[style=bssh]
+"link": {
+  "port": { "macos": "/dev/cu.usbserial-X", "linux": "/dev/ttyUSB0", "windows": "COM5" },
+  "baud": 9600, "parity": "E", "data_bits": 8, "stop_bits": 1, ... },
+"modbus": { "unit_id": 2, "timeout_ms": 300, "silence_ms": 20, "retries": 1,
+  "address_base": 0, "word_order": "ABCD", "read_function": 3, "max_regs": 125, ... },
+"registers": [ { "name": "freq_ch1", "address": 51, "type": "u16",
+                 "scale": 0.1, "unit": "Hz" } ],
+"saved_on": { "os": "macos", "os_version": "macOS 15.2", "arch": "arm64",
+              "app_version": "0.1.0", "time": "2026-12-21T22:00:00Z" }
+\end{lstlisting}
+
+The \code{modbus} block holds the conventions that differ between vendors:
+address notation (0-based PDU or 1-based manual), 32-bit word order (ABCD,
+CDAB, BADC, DCBA), read function (03 or 04), the largest request the device
+accepts, the delay between requests, timeout, silence and retries. A device
+file can come from another person, so the reader treats it as untrusted: at
+most 64\,KB, depth 8, strings of 512 bytes, every number clamped to its valid
+range, and file names built from letters, digits and hyphens only.
+
+\section{Memory}
+
+\file{families/}, \file{core/codec} and \file{core/link} never allocate, and
+the request path of a session uses fixed buffers sized above the largest frame
+of any variant (600 bytes against 513 for ASCII). Only \file{core/registry}
+allocates, when it reads a file, before any communication.

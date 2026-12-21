@@ -1,0 +1,108 @@
+\chapter{Physical layers and topologies}
+\label{ch:physical}
+
+The software cannot repair a wrong topology, but it must know the one it runs
+on: the topology decides timeouts, echo, addressing and the errors to expect.
+Every medium is a row of the catalog (\file{core/catalog/catalog.c}) with its
+limits, its source and an ASCII drawing that the console shows when the user
+chooses it.
+
+\section{Limits of each medium}
+
+\begin{table}[ht]
+\centering\small
+\caption{Media in the catalog. IEEE values are minimum guarantees: longer
+reach or more nodes are allowed when the segment still meets its electrical
+specification \cite{ieee-8023cg-2019,ti-sbaa743}.}
+\label{tab:media}
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+Medium & Maximum length & Maximum nodes & Source \\
+\midrule
+RS-232 & short cable, point to point & 2 & \cite{modbus-serial-2006}, \S3 \\
+RS-422 & 1200\,m (theoretical) & 1 driver, 10 receivers & \cite{ti-slla070d}, Table 4 \\
+RS-485 & 1200\,m at 100\,kb/s; 12\,m at 10\,Mb/s & 32 unit loads; 256 with 1/8-UL transceivers & \cite{ti-slla272d}, \S\S2, 8, 9 \\
+Modbus on RS-485 & 1000\,m at 9600\,Bd & 32 without repeater & \cite{modbus-serial-2006}, \S3 \\
+10BASE-T1L & at least 1000\,m, up to 10 in-line connectors & 2 & \cite{ieee-8023cg-2019}, Cl.\,146 \\
+10BASE-T1S & at least 25\,m multidrop; 15\,m point to point & at least 8 & \cite{ieee-8023cg-2019}, Cl.\,147 \\
+10BASE-T1M & at least 50\,m & at least 16 & \cite{ieee-8023da-2026}, Cl.\,188 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The RS-232 row is incomplete on purpose: the limits of TIA-232-F are not in
+the documents collected for this version, and no value is written without a
+primary source.
+
+\section{RS-485}
+
+RS-485 defines only the electrical characteristics of drivers and receivers
+for a balanced multipoint line; the protocol is left to higher standards such
+as Modbus \cite{ti-slla272d}. Figure~\ref{fig:rs485} shows the topology both
+documents recommend.
+
+\begin{figure}[ht]
+\centering
+\input{../common/figures/rs485}
+\caption{Two-wire RS-485 bus \cite{ti-slla272d,modbus-serial-2006}.}
+\label{fig:rs485}
+\end{figure}
+
+The rules that matter for software and for bench work are:
+\begin{itemize}
+  \item \textbf{Daisy chain and short stubs.} A stub should be shorter than
+    one tenth of the driver rise time times the signal speed; TI gives 7\,ft
+    for a 100\,ns driver and 38\,ft for a 500\,ns driver on a 78\,\% velocity
+    cable \cite[\S6]{ti-slla272d}.
+  \item \textbf{Termination} by a resistor equal to the cable impedance,
+    120\,$\Omega$, at both ends of the trunk only \cite[\S6]{ti-slla272d}.
+  \item \textbf{Failsafe.} Built-in failsafe has a worst-case noise margin of
+    only 10\,mV; noisy buses need external biasing, which costs up to 20 unit
+    loads, so 1/8-UL transceivers allow 96 devices instead of 256
+    \cite[\S\S7--8]{ti-slla272d}.
+  \item \textbf{Length versus rate.} A conservative rule keeps length in
+    metres times rate in bit/s below $10^7$; at low rates the cable
+    resistance limits the length to about 1200\,m for 22\,AWG
+    \cite[\S9]{ti-slla272d}.
+  \item \textbf{Ground.} Ground potential differences add as common-mode
+    noise; robust links use galvanic isolation with one ground reference
+    \cite[\S11]{ti-slla272d}.
+  \item \textbf{One driver at a time.} Bus contention must be avoided through
+    software control \cite[\S3]{ti-slla272d}; in Modbus the master provides
+    it by polling one slave at a time.
+\end{itemize}
+
+Two-wire adapters may receive their own transmission. The device setting
+\code{echo} tells the session to remove it (Section~\ref{sec:session}).
+
+\section{Single-pair Ethernet: 10BASE-T1L, T1S and T1M}
+
+IEEE 802.3cg-2019 adds two 10\,Mb/s physical layers on one balanced pair.
+10BASE-T1L is point to point and full duplex, for at least 1000\,m with up to
+ten in-line connectors, using PAM3 at 7.5\,MBd with 4B3T coding
+\cite[Cl.\,146]{ieee-8023cg-2019}. 10BASE-T1S works point to point for at
+least 15\,m, or on a multidrop mixing segment of at least 25\,m with at least
+eight nodes and stubs of up to 10\,cm, sharing 10\,Mb/s; it uses Differential
+Manchester Encoding \cite[Cl.\,147]{ieee-8023cg-2019}. IEEE 802.3da-2026 adds
+10BASE-T1M, multidrop only, for at least 16 nodes on at least 50\,m, with
+automatic allocation of node identifiers (Dynamic PLCA)
+\cite[Cl.\,188]{ieee-8023da-2026}.
+
+\begin{figure}[ht]
+\centering
+\input{../common/figures/t1s}
+\caption{10BASE-T1S/T1M mixing segment (top) and 10BASE-T1L link (bottom).}
+\label{fig:t1s}
+\end{figure}
+
+On a mixing segment the PHY itself grants transmit opportunities in turn
+(PLCA, Clause 148), so access is bounded without a polling master; TI rates
+RS-485 determinism as software-driven and 10BASE-T1S as deterministic through
+PLCA \cite{ti-sbaa743}.
+
+\textbf{How these media enter Bussola.} They carry Ethernet frames, so Modbus
+reaches a device on them as ordinary Modbus TCP over IP. No new protocol code
+is needed: \file{core/link} opens a TCP connection as on any Ethernet. The PC
+reaches the segment through a single-pair Ethernet adapter, which is hardware;
+the device file records the medium so that diagnostics and the console show
+the right limits.

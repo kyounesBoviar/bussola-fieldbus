@@ -1,0 +1,285 @@
+% references.bib - shared by the English and Italian reports.
+% DOIs checked against Crossref on 21 December 2026.
+
+% ---------------- Modbus Organization (normative) ----------------
+@techreport{modbus-app-2012,
+  author      = {{Modbus Organization}},
+  title       = {{MODBUS} Application Protocol Specification {V1.1b3}},
+  institution = {Modbus Organization},
+  year        = {2012},
+  month       = apr,
+  url         = {https://modbus.org/modbus-specifications},
+  note        = {Current edition as listed by the Modbus Organization in December 2026}
+}
+@techreport{modbus-serial-2006,
+  author      = {{Modbus-IDA}},
+  title       = {{MODBUS} over Serial Line: Specification and Implementation Guide {V1.02}},
+  institution = {Modbus-IDA},
+  year        = {2006},
+  month       = dec,
+  url         = {https://modbus.org/modbus-specifications}
+}
+@techreport{modbus-tcp-2006,
+  author      = {{Modbus-IDA}},
+  title       = {{MODBUS} Messaging on {TCP/IP} Implementation Guide {V1.0b}},
+  institution = {Modbus-IDA},
+  year        = {2006},
+  month       = oct,
+  url         = {https://modbus.org/modbus-specifications}
+}
+@techreport{modbus-tcp-security-2021,
+  author      = {{Modbus Organization}},
+  title       = {{MODBUS/TCP} Security Protocol Specification, version 36},
+  institution = {Modbus Organization},
+  year        = {2021},
+  month       = jul,
+  url         = {https://www.modbus.org/docs/MB-TCP-Security-v36_2021-07-30.pdf}
+}
+@misc{liu-serial-security-draft,
+  author = {Liu and others},
+  title  = {Security Specification for {Modbus} Serial Link},
+  howpublished = {IETF Internet-Draft draft-liu-iotops-modbus-seriallink-sec-spec, informational},
+  url    = {https://datatracker.ietf.org/doc/draft-liu-iotops-modbus-seriallink-sec-spec/},
+  note   = {Individual draft, not a Modbus Organization standard}
+}
+
+% ---------------- Physical layer ----------------
+@techreport{ti-slla272d,
+  author      = {Kugelstadt, Thomas},
+  title       = {The {RS-485} Design Guide},
+  institution = {Texas Instruments},
+  number      = {SLLA272D},
+  year        = {2021},
+  month       = may,
+  note        = {First edition February 2008, revised May 2021},
+  url         = {https://www.ti.com/lit/pdf/slla272}
+}
+@techreport{ti-slla070d,
+  author      = {{Texas Instruments}},
+  title       = {{RS-422} and {RS-485} Standards Overview and System Configurations},
+  institution = {Texas Instruments},
+  number      = {SLLA070D},
+  year        = {2010},
+  month       = may,
+  url         = {https://ti.com/lit/pdf/slla070}
+}
+@techreport{ti-sbaa743,
+  author      = {Rajaram, Kavita},
+  title       = {Comparing {10BASE-T1S} to {RS-485}, {CAN}, and {LVDS} in Backplane Applications},
+  institution = {Texas Instruments},
+  type        = {Application brief},
+  number      = {SBAA743},
+  year        = {2025},
+  month       = sep
+}
+@techreport{ieee-8023cg-2019,
+  author      = {{IEEE}},
+  title       = {{IEEE} Standard for {Ethernet}, Amendment 5: Physical Layer Specifications and Management Parameters for 10 {Mb/s} Operation and Associated Power Delivery over a Single Balanced Pair of Conductors},
+  institution = {IEEE Standards Association},
+  number      = {IEEE Std 802.3cg-2019},
+  year        = {2019},
+  doi         = {10.1109/IEEESTD.2020.8982251},
+  note        = {10BASE-T1L (Clause 146), 10BASE-T1S (Clause 147), PLCA (Clause 148)}
+}
+@techreport{ieee-8023da-2026,
+  author      = {{IEEE}},
+  title       = {{IEEE} Standard for {Ethernet}, Amendment 10: Physical Layer Specifications and Management Parameters for Enhancement of 10 {Mb/s} Operation over Single Balanced Pair Multidrop Segments},
+  institution = {IEEE Standards Association},
+  number      = {IEEE Std 802.3da-2026},
+  year        = {2026},
+  doi         = {10.1109/IEEESTD.2026.11429651},
+  note        = {10BASE-T1M (Clause 188), Dynamic PLCA}
+}
+@techreport{ftdi-an232b04,
+  author      = {{Future Technology Devices International}},
+  title       = {Data Throughput, Latency and Handshaking},
+  institution = {FTDI},
+  number      = {AN232B-04},
+  year        = {2006},
+  note        = {Default receive latency timer of 16\,ms}
+}
+
+% ---------------- Error detection ----------------
+@inproceedings{koopman-2004,
+  author    = {Koopman, Philip and Chakravarty, Tridib},
+  title     = {Cyclic Redundancy Code ({CRC}) Polynomial Selection for Embedded Networks},
+  booktitle = {Proc. International Conference on Dependable Systems and Networks (DSN 2004)},
+  pages     = {145--154},
+  year      = {2004},
+  doi       = {10.1109/DSN.2004.1311885}
+}
+@article{maxino-2009,
+  author  = {Maxino, Theresa C. and Koopman, Philip J.},
+  title   = {The Effectiveness of Checksums for Embedded Control Networks},
+  journal = {IEEE Transactions on Dependable and Secure Computing},
+  volume  = {6},
+  number  = {1},
+  pages   = {59--72},
+  year    = {2009},
+  doi     = {10.1109/TDSC.2007.70216}
+}
+@misc{williams-1993,
+  author = {Williams, Ross N.},
+  title  = {A Painless Guide to {CRC} Error Detection Algorithms, version 3},
+  year   = {1993},
+  url    = {https://www.ioccc.org/1998/tomtorfs/crc.txt}
+}
+@misc{reveng-catalogue,
+  author = {Cook, Greg},
+  title  = {Catalogue of parametrised {CRC} algorithms: {CRC-16/MODBUS}},
+  url    = {https://reveng.sourceforge.io/crc-catalogue/16.htm},
+  note   = {Check value 0x4B37}
+}
+
+% ---------------- Measurements of Modbus performance and security ----------------
+@article{gaitan-2022,
+  author  = {G{\u{a}}itan, Vasile Gheorghi{\c{t}}{\u{a}} and Zagan, Ionel},
+  title   = {Modbus Protocol Performance Analysis in a Variable Configuration of the Physical Fieldbus Architecture},
+  journal = {IEEE Access},
+  volume  = {10},
+  pages   = {123942--123955},
+  year    = {2022},
+  doi     = {10.1109/ACCESS.2022.3224720}
+}
+@article{gaitan-2025,
+  author  = {G{\u{a}}itan, N. C. and Zagan, Ionel and G{\u{a}}itan, Vasile Gheorghi{\c{t}}{\u{a}}},
+  title   = {Modbus {RTU} Protocol Timing Evaluation for Scattered Holding Register Read and {ModbusE}-Related Implementation},
+  journal = {Processes},
+  volume  = {13},
+  number  = {2},
+  pages   = {367},
+  year    = {2025},
+  doi     = {10.3390/pr13020367}
+}
+@article{gaitan-2026,
+  author  = {G{\u{a}}itan, N. C. and Zagan, Ionel and G{\u{a}}itan, Vasile Gheorghi{\c{t}}{\u{a}}},
+  title   = {Evaluation of the Performance of the {Modbus RTU} Communication Protocol for Consecutive Address Transactions and Improvements Related to {ModbusE}},
+  journal = {The Journal of Supercomputing},
+  volume  = {82},
+  pages   = {71},
+  year    = {2026},
+  doi     = {10.1007/s11227-025-08207-5}
+}
+@article{ferst-2025,
+  author  = {Ferst, Matheus K. and Denardin, Gustavo Weber and Stein, Carlos Marcelo de Oliveira and Carati, Emerson Giovani and da Costa, Jean Patric and Cardoso, Rafael},
+  title   = {Implementation and Analysis of a Secure Communication With {SunSpec Modbus} and Transport Layer Security Protocols for Short-Term Energy Management Systems},
+  journal = {IEEE Access},
+  volume  = {13},
+  pages   = {105183--105198},
+  year    = {2025},
+  doi     = {10.1109/ACCESS.2025.3577972}
+}
+@article{katulic-2023,
+  author  = {Katuli{\'c}, Filip and Sumina, Damir and Gro{\v{s}}, Stjepan and Erceg, Igor},
+  title   = {Protecting {Modbus/TCP}-Based Industrial Automation and Control Systems Using Message Authentication Codes},
+  journal = {IEEE Access},
+  volume  = {11},
+  pages   = {47007--47023},
+  year    = {2023},
+  doi     = {10.1109/ACCESS.2023.3275443}
+}
+
+% ---------------- Software engineering and coding standards ----------------
+@techreport{iso-c99,
+  author      = {{ISO/IEC}},
+  title       = {Programming languages --- {C}},
+  institution = {International Organization for Standardization},
+  number      = {ISO/IEC 9899:1999},
+  year        = {1999}
+}
+@manual{misra-c-2025,
+  author       = {{MISRA}},
+  title        = {{MISRA C:2025} --- Guidelines for the use of the {C} language in critical systems},
+  organization = {The MISRA Consortium},
+  year         = {2025},
+  url          = {https://misra.org.uk/misra-c/},
+  note         = {Current edition; MISRA C:2023 (third edition, second revision) added C11/C18 coverage}
+}
+@manual{cert-c-2016,
+  author       = {{Software Engineering Institute}},
+  title        = {{SEI CERT C} Coding Standard: Rules for Developing Safe, Reliable, and Secure Systems},
+  organization = {Carnegie Mellon University},
+  edition      = {2016},
+  year         = {2016}
+}
+@inproceedings{boogerd-2008,
+  author    = {Boogerd, Cathal and Moonen, Leon},
+  title     = {Assessing the Value of Coding Standards: An Empirical Study},
+  booktitle = {Proc. IEEE International Conference on Software Maintenance (ICSM 2008)},
+  year      = {2008},
+  doi       = {10.1109/ICSM.2008.4658076}
+}
+@inproceedings{boogerd-2009,
+  author    = {Boogerd, Cathal and Moonen, Leon},
+  title     = {Evaluating the Relation Between Coding Standard Violations and Faults Within and Across Software Versions},
+  booktitle = {Proc. 6th IEEE International Working Conference on Mining Software Repositories (MSR 2009)},
+  pages     = {41--50},
+  year      = {2009},
+  doi       = {10.1109/MSR.2009.5069479}
+}
+@misc{bagnara-2018,
+  author = {Bagnara, Roberto and Bagnara, Abramo and Hill, Patricia M.},
+  title  = {The {MISRA C} Coding Standard and its Role in the Development and Analysis of Safety- and Security-Critical Embedded Software},
+  year   = {2018},
+  howpublished = {arXiv:1809.00821},
+  url    = {https://arxiv.org/abs/1809.00821},
+  note   = {Preprint}
+}
+@book{schreiner-1993,
+  author    = {Schreiner, Axel-Tobias},
+  title     = {Object-Oriented Programming with {ANSI-C}},
+  year      = {1993},
+  url       = {https://repository.rit.edu/books/77}
+}
+@misc{rfc8259,
+  author = {Bray, Tim},
+  title  = {The {JavaScript} Object Notation ({JSON}) Data Interchange Format},
+  howpublished = {RFC 8259, IETF},
+  year   = {2017},
+  doi    = {10.17487/RFC8259}
+}
+
+% ---------------- Operating systems ----------------
+@misc{xdg-basedir,
+  author = {{freedesktop.org}},
+  title  = {{XDG} Base Directory Specification},
+  url    = {https://specifications.freedesktop.org/basedir-spec/latest/}
+}
+@misc{linux-rs485,
+  author = {{The Linux kernel documentation}},
+  title  = {{RS485} serial communications},
+  howpublished = {Documentation/driver-api/serial/serial-rs485.rst},
+  url    = {https://docs.kernel.org/driver-api/serial/serial-rs485.html}
+}
+@misc{pyserial-listports,
+  author = {Liechti, Chris},
+  title  = {pySerial, \texttt{serial/tools/list\_ports\_linux.py}},
+  url    = {https://github.com/pyserial/pyserial},
+  note   = {Rule that skips serial devices on the platform bus}
+}
+@misc{apple-fs-guide,
+  author = {{Apple Inc.}},
+  title  = {File System Programming Guide},
+  url    = {https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/},
+  note   = {Application Support directory}
+}
+@misc{apple-serial-entitlement,
+  author = {{Apple Inc.}},
+  title  = {{com.apple.security.device.serial} entitlement},
+  url    = {https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.serial}
+}
+@misc{ms-setcommtimeouts,
+  author = {{Microsoft}},
+  title  = {{SetCommTimeouts} function and {COMMTIMEOUTS} structure},
+  url    = {https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-commtimeouts}
+}
+@misc{ms-querydosdevice,
+  author = {{Microsoft}},
+  title  = {{QueryDosDevice} function},
+  url    = {https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-querydosdevicea}
+}
+@misc{ms-createfile-com,
+  author = {{Microsoft}},
+  title  = {Communications Resources: opening a serial port with {CreateFile}},
+  url    = {https://learn.microsoft.com/en-us/windows/win32/devio/communications-resources}
+}

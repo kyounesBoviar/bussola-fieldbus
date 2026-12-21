@@ -1,0 +1,13 @@
+% flow.tex - the six steps that describe a device under test.
+\begin{tikzpicture}[node distance=3mm]
+  \node[core, minimum width=21mm] (a) {1\\ \LL{Family}{Famiglia}};
+  \node[core, minimum width=21mm, right=of a] (b) {2\\ \LL{Protocol}{Protocollo}};
+  \node[core, minimum width=21mm, right=of b] (c) {3\\ \LL{Medium}{Mezzo}};
+  \node[core, minimum width=21mm, right=of c] (d) {4\\ \LL{Port}{Porta}};
+  \node[core, minimum width=21mm, right=of d] (e) {5\\ \LL{Parameters}{Parametri}};
+  \node[core, minimum width=21mm, right=of e] (f) {6\\ \LL{Name}{Nome}};
+  \foreach \p/\q in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\p) -- (\q);
+  \node[font=\footnotesize, text=bsgray, below=1mm of c, align=center] {\LL{drawing + limits}{disegno + limiti}};
+  \node[font=\footnotesize, text=bsgray, below=1mm of d, align=center] {\file{discovery/}};
+  \node[font=\footnotesize, text=bsgray, below=1mm of f, align=center] {\LL{saved, listed}{salvato, elencato}};
+\end{tikzpicture}

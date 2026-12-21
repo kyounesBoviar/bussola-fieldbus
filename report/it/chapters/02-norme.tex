@@ -1,0 +1,59 @@
+\chapter{Norme e fonti}
+\label{ch:standards}
+
+\section{Documenti che Bussola implementa}
+
+La Tabella~\ref{tab:normative} elenca i documenti le cui regole il codice
+segue. Quando questa relazione indica un numero di paragrafo, è quello di
+questi documenti.
+
+\begin{table}[ht]
+\centering\small
+\caption{Documenti normativi e di riferimento.}
+\label{tab:normative}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Argomento & Documento & Usato per \\
+\midrule
+PDU Modbus & Modbus Application Protocol V1.1b3 \cite{modbus-app-2012} & codici funzione, limiti, eccezioni \\
+RTU, ASCII & Modbus over Serial Line V1.02 \cite{modbus-serial-2006} & trama, CRC, LRC, tempi, indirizzi \\
+TCP & Modbus Messaging on TCP/IP V1.0b \cite{modbus-tcp-2006} & intestazione MBAP, connessioni \\
+Sicurezza TCP & Modbus/TCP Security v36 \cite{modbus-tcp-security-2021} & sviluppi futuri (Sezione~\ref{sec:mbsecurity}) \\
+RS-485 & TI SLLA272D \cite{ti-slla272d} & topologia, terminazione, failsafe, carichi, lunghezza \\
+RS-422 & TI SLLA070D \cite{ti-slla070d} & trasmettitori, ricevitori, lunghezza \\
+Ethernet a coppia singola & IEEE 802.3cg-2019 \cite{ieee-8023cg-2019}, 802.3da-2026 \cite{ieee-8023da-2026} & limiti di T1L, T1S, T1M \\
+Confronto & TI SBAA743 \cite{ti-sbaa743} & RS-485 rispetto a 10BASE-T1S \\
+CRC & Williams \cite{williams-1993}, RevEng \cite{reveng-catalogue}, Koopman \cite{koopman-2004} & algoritmo, valore di verifica, robustezza \\
+Linguaggio C & ISO/IEC 9899:1999 \cite{iso-c99} & linguaggio \\
+Codifica & MISRA C:2025 \cite{misra-c-2025}, SEI CERT C \cite{cert-c-2016} & regole (Capitolo~\ref{ch:coding}) \\
+JSON & RFC 8259 \cite{rfc8259} & file dei dispositivi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{I documenti Modbus sono attuali?}
+
+I documenti Modbus portano le date 2006 e 2012, e viene da chiedersi se siano
+ancora le edizioni in vigore. Lo sono: a dicembre 2026 la Modbus
+Organization elenca ancora Application Protocol V1.1b3 e Serial Line V1.02
+come documenti da usare \cite{modbus-app-2012,modbus-serial-2006}. L'età è
+voluta. Ogni dispositivo installato dipende dal formato della trama, dal CRC e
+dalle regole di tempo; cambiarli romperebbe l'interoperabilità, quindi il
+nucleo è fisso e le novità si aggiungono accanto.
+
+Quello che è cambiato è la sicurezza. Modbus/TCP Security incapsula la trama
+MBAP invariata in TLS 1.2 o successivo sulla porta 802, revisione attuale v36
+di luglio 2021 \cite{modbus-tcp-security-2021}. Per le linee seriali non
+esiste una norma di sicurezza della Modbus Organization; una bozza IETF
+individuale ne propone una, solo a titolo informativo
+\cite{liu-serial-security-draft}.
+
+\section{Misure pubblicate con revisione}
+
+Il progetto è stato confrontato con misure recenti su sistemi Modbus
+(Sezione~\ref{sec:measured}): tre studi sui tempi di Modbus RTU con un server
+STM32F7 e un client Windows \cite{gaitan-2022,gaitan-2025,gaitan-2026}, uno
+studio sul costo di TLS in Modbus TCP \cite{ferst-2025}, e uno studio sui
+codici di autenticazione dei messaggi come alternativa più leggera
+\cite{katulic-2023}. I loro risultati sono collegati alle scelte di progetto
+nella Tabella~\ref{tab:mapping}.

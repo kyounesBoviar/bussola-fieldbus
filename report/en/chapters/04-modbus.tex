@@ -1,0 +1,179 @@
+\chapter{The Modbus family}
+\label{ch:modbus}
+
+Modbus is one application protocol carried three ways. The Protocol Data Unit
+(PDU), a function code followed by data, is the same everywhere and is at most
+253 bytes \cite[\S4.1]{modbus-app-2012}; only the framing around it changes.
+Bussola mirrors this in its folders: \file{families/modbus/common} holds the
+PDU and the functions, and \file{rtu/}, \file{ascii/} and \file{tcp/} each
+hold one framing. Each framing is an object of the same interface:
+
+\begin{lstlisting}
+typedef struct {
+    const char *protocol_id;
+    size_t (*encode)(bs_mb_t *m, uint8_t unit, const uint8_t *pdu, size_t n,
+                     uint8_t *adu, size_t cap);
+    int (*complete)(bs_mb_t *m, const uint8_t *rx, size_t n);
+    int (*decode)(bs_mb_t *m, uint8_t unit, const uint8_t *rx, size_t n,
+                  uint8_t *pdu, size_t cap);
+} bs_mb_framing_t;
+\end{lstlisting}
+
+\file{encode} wraps a PDU; \file{complete} tells the session when a reply is
+whole; \file{decode} checks it and unwraps it. The functions in
+\file{common/modbus.c} (\code{bs\_mb\_read\_regs}, \code{bs\_mb\_write\_single},
+\code{bs\_mb\_write\_multiple}, \code{bs\_mb\_send\_raw}) are identical for the
+three variants.
+
+\section{Common application layer}
+\label{sec:pdu}
+\textit{Code: \file{families/modbus/common/modbus.c}.}
+
+\begin{table}[ht]
+\centering\small
+\caption{Functions implemented in version 0.1.0 \cite{modbus-app-2012}.}
+\begin{tabularx}{\textwidth}{@{}llXl@{}}
+\toprule
+Code & Name & Limits & Clause \\
+\midrule
+03 & Read Holding Registers & 1--125 registers & \S6.3 \\
+04 & Read Input Registers & 1--125 registers & \S6.4 \\
+06 & Write Single Register & one register; reply echoes the request & \S6.6 \\
+16 & Write Multiple Registers & 1--123 registers & \S6.12 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+An exception reply carries the function code plus \code{0x80} and one
+exception byte \cite[\S7]{modbus-app-2012}; Bussola returns it as
+\code{BS\_E\_EXCEPTION\_BASE} minus the code and prints its name. The expected
+length of a reply follows from the function: for 03 and 04 it is
+$2 + \text{byte count}$, for 06 and 16 it is 5, for an exception 2
+(\code{bs\_mb\_expected\_pdu\_len}). This lets the session end a frame as
+soon as it is complete, without waiting for silence.
+
+\section{Modbus RTU}
+\label{sec:rtu}
+\textit{Code: \code{families/modbus/rtu/modbus\_rtu.c}, \code{core/codec/crc\_lrc.c}.}
+
+An RTU frame is the unit address, the PDU and a CRC-16, at most 256 bytes;
+each character is 11 bits: start, 8 data, parity or a second stop bit, stop
+\cite[\S2.5.1]{modbus-serial-2006}. Even parity is the default; without
+parity two stop bits are required. Addresses are 0 for broadcast, 1--247 for
+slaves, 248--255 reserved \cite[\S2.2]{modbus-serial-2006}.
+
+\subsection{CRC-16/MODBUS}
+The check is the CRC-16 with polynomial \code{0x8005} processed reflected
+(\code{0xA001}), initial value \code{0xFFFF}, no final XOR, sent low byte
+first \cite{modbus-serial-2006,williams-1993}. Its check value over the
+ASCII string ``123456789'' is \code{0x4B37} \cite{reveng-catalogue}.
+Bussola has a bitwise reference version and a table-driven version generated
+from it; the tests run both on the published vectors and on random data. Over
+a received frame with its CRC the computation leaves 0, which is how
+\code{rtu\_decode} checks it.
+
+\begin{lstlisting}
+uint16_t bs_crc16_modbus(const uint8_t *buf, size_t len)
+{
+    uint16_t crc = 0xFFFFu;
+    for (size_t i = 0u; i < len; i++) {
+        crc = (uint16_t)(crc ^ buf[i]);
+        for (unsigned b = 0u; b < 8u; b++)
+            crc = (crc & 1u) ? (uint16_t)((crc >> 1) ^ 0xA001u) : (uint16_t)(crc >> 1);
+    }
+    return crc;
+}
+\end{lstlisting}
+
+The CRC is strong enough for its purpose but not the best 16-bit polynomial
+for short frames: Koopman and Chakravarty list it with a lower Hamming
+distance than the best achievable for data words of 8 to 241 bits
+\cite{koopman-2004}, which includes a typical request. It cannot be changed
+without breaking compatibility; even parity per character adds a second check.
+
+\subsection{Frame timing and USB adapters}
+\label{sec:timing}
+The serial line guide ends an RTU frame after 3.5 character times of silence
+and rejects a frame with a gap longer than 1.5 characters; above 19200\,bit/s
+the times are fixed at 1.75\,ms and 750\,$\mu$s \cite[\S2.5.1.1]{modbus-serial-2006}.
+A program on a PC cannot observe these gaps reliably through a USB adapter,
+which delivers bytes in USB packets: FTDI adapters hold a partly filled buffer
+for up to 16\,ms by default \cite{ftdi-an232b04}, and the request of a 50-register
+read was measured to spend about 41\,ms in the USB adapter and the PC
+\cite{gaitan-2026}. Bussola therefore:
+\begin{enumerate}
+  \item ends a reply as soon as the length implied by the function has
+    arrived;
+  \item otherwise ends it after a silence of \code{silence\_ms} (default
+    20\,ms, longer than the default latency timer), and lets the CRC judge it;
+  \item never accepts a frame on timing alone.
+\end{enumerate}
+The default of 20\,ms is a starting value to be confirmed by measurement on the
+bench; it is a per-device setting.
+
+\section{Modbus ASCII}
+\label{sec:ascii}
+\textit{Code: \code{families/modbus/ascii/modbus\_ascii.c}.}
+
+An ASCII frame starts with a colon, carries the address and the PDU as
+hexadecimal characters, then the LRC, and ends with CR LF; characters may be
+up to one second apart \cite[\S2.5.2]{modbus-serial-2006}. The LRC is the two's
+complement of the 8-bit sum of the bytes; for \code{11 03 00 6B 00 03} it is
+\code{7E}, so the frame is \code{:1103006B00037E} followed by CR LF. Because
+frames are delimited by characters, silence plays no part: a reply is
+complete at LF. The LRC is an addition checksum, and checksums of this family
+detect fewer errors than CRCs \cite{maxino-2009}; RTU is preferred when the
+device offers both. ASCII usually runs with 7 data bits, which is the default
+Bussola proposes.
+
+\section{Modbus TCP}
+\label{sec:tcp}
+\textit{Code: \code{families/modbus/tcp/modbus\_tcp.c}, \code{platform/*/net\_*.c}.}
+
+Modbus TCP prefixes the PDU with the 7-byte MBAP header: transaction
+identifier, protocol identifier 0, length of unit plus PDU, and unit
+identifier; there is no checksum, TCP provides integrity; the registered port
+is 502 \cite[\S3]{modbus-tcp-2006}. TCP is a byte stream: one reply may arrive
+in pieces or two in one read, so \code{tcp\_complete} reads the length field
+and waits for exactly $6 + \text{length}$ bytes; \code{tcp\_decode} accepts
+only the transaction identifier it sent. A device reached directly uses unit
+255; behind a gateway the unit is the serial address. The connection stays
+open, with TCP\_NODELAY and SO\_KEEPALIVE set, as the guide recommends.
+Version 0.1.0 sends one request at a time.
+
+\section{What measurements say about these choices}
+\label{sec:measured}
+
+Table~\ref{tab:mapping} maps the bottlenecks measured in recent studies to
+the decisions above.
+
+\begin{table}[ht]
+\centering\small
+\caption{Measured bottlenecks and how Bussola addresses them.}
+\label{tab:mapping}
+\begin{tabularx}{\textwidth}{@{}XXl@{}}
+\toprule
+Finding & Bussola & Source \\
+\midrule
+The PC and USB adapter add about 40\,ms and jitter & reply ended by length first, silence second; round-trip time measured & \cite{gaitan-2026} \\
+Reading registers one at a time took about 3.7\,s against 0.17\,s in one request & \code{regs} merges neighbouring registers into one request & \cite{gaitan-2025} \\
+Server processing 5--6\,ms for one register; no response time guaranteed by the protocol & timeout and retries per device & \cite{gaitan-2022} \\
+Counters of good frames, CRC errors and timeouts, and maximum round trip, separate wiring from configuration faults & \code{stats}: requests, replies, timeouts, retries, CRC, frame, exceptions, last and maximum round trip & \cite{gaitan-2022} \\
+A Windows host could not poll more than 39 emulated slaves & lean console, one session per device & \cite{gaitan-2022} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Security}
+\label{sec:mbsecurity}
+
+Modbus has no authentication. For TCP, Modbus/TCP Security adds TLS
+\cite{modbus-tcp-security-2021}. Measured on an STM32F7 without crypto
+hardware, the default AES-256-GCM suite raised request latency by 66\,\% over
+plain Modbus TCP and an authentication-only suite by 47\,\%; a connection with
+ephemeral keys and client authentication took 1.5\,s on an ESP32-C3
+\cite{ferst-2025}. A lighter, non-standard alternative appends a Chaskey-12
+message authentication code and a counter, with 8.7\,\% overhead at maximum
+payload \cite{katulic-2023}. Both studies agree that automation systems need
+integrity and authenticity more than confidentiality. Version 0.1.0 does not
+implement TLS; it is listed as future work for the TCP link.

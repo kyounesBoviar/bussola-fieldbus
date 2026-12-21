@@ -1,0 +1,19 @@
+{
+  "format": "bussola-device/1",
+  "name": "Generic Modbus TCP device",
+  "family": "modbus",
+  "protocol": "modbus-tcp",
+  "medium": "ethernet",
+  "link": {
+    "port": { "macos": "", "linux": "", "windows": "" },
+    "baud": 9600, "parity": "E", "data_bits": 8, "stop_bits": 1, "rs485_kernel": 0,
+    "host": "192.168.1.10", "tcp_port": 502
+  },
+  "modbus": {
+    "unit_id": 255, "timeout_ms": 1000, "silence_ms": 20, "delay_ms": 0, "retries": 1,
+    "address_base": 0, "word_order": "ABCD", "read_function": 3, "max_regs": 125, "strip_echo": 0
+  },
+  "registers": [],
+  "notes": "Example file. Unit 255 addresses a device directly on TCP; behind a gateway use the serial address.",
+  "saved_on": { "os": "", "os_version": "", "arch": "", "app_version": "0.1.0", "time": "" }
+}

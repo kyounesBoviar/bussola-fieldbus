@@ -1,0 +1,17 @@
+% t1s.tex - 10BASE-T1S/T1M mixing segment (IEEE 802.3cg Clause 147,
+% IEEE 802.3da Clause 188) and 10BASE-T1L link segment (Clause 146).
+\begin{tikzpicture}
+  \draw[wire] (0,0) -- (11,0);
+  \node[core, minimum width=22mm] at (1.4,1.3) {Master\\ \small + SPE};
+  \foreach \x/\t in {4.4/Node 1, 7/Node 2, 9.6/Node $n$} {
+    \node[box, minimum width=18mm] at (\x,1.3) {\t};
+    \draw[stub] (\x,0.85) -- (\x,0);
+  }
+  \draw[stub] (1.4,0.85) -- (1.4,0);
+  \node[font=\small, text=bsgray] at (5.5,-0.45) {\LL{T1S: $\geq$ 25\,m, $\geq$ 8 nodes, stubs $\leq$ 10\,cm, PLCA \quad T1M: $\geq$ 50\,m, $\geq$ 16 nodes}{T1S: $\geq$ 25\,m, $\geq$ 8 nodi, derivazioni $\leq$ 10\,cm, PLCA \quad T1M: $\geq$ 50\,m, $\geq$ 16 nodi}};
+  \begin{scope}[yshift=-22mm]
+    \node[core, minimum width=22mm] (pc) at (1.4,0) {Master\\ \small + SPE};
+    \node[box, minimum width=18mm] (dv) at (9.6,0) {\LL{Device}{Dispositivo}};
+    \draw[wire] (pc) -- node[above, font=\small, text=bsgray] {T1L: $\geq$ 1000\,m, \LL{one pair, full duplex}{una coppia, full duplex}} (dv);
+  \end{scope}
+\end{tikzpicture}

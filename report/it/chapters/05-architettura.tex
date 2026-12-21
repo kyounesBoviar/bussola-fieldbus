@@ -1,0 +1,124 @@
+\chapter{Architettura del software}
+\label{ch:architecture}
+
+\section{Livelli e cartelle}
+
+Bussola è organizzata a livelli; ognuno chiama solo i livelli sottostanti, e
+solo \file{platform/} conosce il sistema operativo (Figura~\ref{fig:layers}).
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{\input{../common/figures/layers}}
+\caption{Livelli del codice. Le frecce vanno da chi chiama a chi è chiamato.}
+\label{fig:layers}
+\end{figure}
+
+\begin{lstlisting}[style=bssh]
+include/            bussola.h (pubblico), bs_version.h
+core/util/          codici di errore e loro testo
+core/codec/         CRC-16, LRC, tipi di valore, ordine delle parole, esadecimale
+core/catalog/       famiglie, protocolli, mezzi, limiti, fonti
+core/link/          un canale di byte su porta seriale o socket TCP
+core/session/       macchina a stati richiesta/risposta, tentativi, statistiche, traccia
+core/registry/      dispositivi in prova: modello, lettore JSON, file
+families/modbus/    common/  rtu/  ascii/  tcp/
+families/terminal/ monitor/ can/        previste
+discovery/          ports.c (elenco), identify.c (identificazione)
+platform/macos|linux|windows/   serial, net, enum, sys, files
+cli/                interfaccia console
+tests/              prove unitarie, prove end-to-end, simulatore
+report/             questa relazione, en/ e it/
+\end{lstlisting}
+
+\section{Oggetti in C}
+
+Il C non ha classi, quindi Bussola usa lo schema di Schreiner
+\cite{schreiner-1993}: un'interfaccia è una struttura di puntatori a funzione,
+un oggetto contiene un puntatore alla sua interfaccia, e i suoi campi si usano
+solo nel suo file. Il collegamento (\file{core/link/link.h}) e la codifica di
+trama Modbus (Capitolo~\ref{ch:modbus}) sono oggetti di questo tipo: la
+sessione scrive e legge tramite \code{link->ops} senza sapere se dietro c'è una
+porta seriale o un socket, e le funzioni Modbus chiamano \code{m->framing}
+senza conoscere la variante. Un nuovo protocollo o collegamento è un nuovo
+file che riempie l'interfaccia; nessun file esistente cambia.
+
+\section{Il catalogo: dinamico grazie ai dati}
+\label{sec:catalog}
+\textit{Codice: \file{core/catalog/catalog.c}.}
+
+Le interfacce non contengono mai un elenco di famiglie, protocolli o mezzi.
+Lo chiedono al catalogo (\code{bs\_cat\_families}, \code{bs\_cat\_protocols},
+\code{bs\_cat\_media}) e costruiscono menu, disegni e tabelle dei limiti dalla
+risposta. Una famiglia ha un indicatore \code{available}, così le famiglie
+previste sono mostrate ma non selezionabili. Un mezzo porta con sé topologia,
+limiti, fonte e disegno. Le tabelle sono compilate nel programma; il
+caricamento delle famiglie come plug-in a tempo di esecuzione è stato escluso
+dalla versione 0.1.0 perché aggiungerebbe un'interfaccia binaria da mantenere
+stabile su tre sistemi.
+
+\section{La sessione}
+\label{sec:session}
+\textit{Codice: \file{core/session/session.c}.}
+
+Una sessione è una conversazione con un dispositivo in prova. È una macchina a
+stati (Figura~\ref{fig:session}) che non si blocca mai a lungo: chi la usa
+chiama \code{bs\_session\_poll}, che legge per al massimo 5\,ms e avanza su
+byte ricevuti e timer scaduti; \code{bs\_session\_run} ripete la chiamata
+finché la richiesta è conclusa. Il protocollo dice alla sessione quando una
+risposta è completa tramite una funzione di controllo, così la sessione non
+contiene conoscenza del protocollo.
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{../common/figures/session}}
+\caption{Macchina a stati della sessione.}
+\label{fig:session}
+\end{figure}
+
+In WAIT\_REPLY la sessione toglie l'eco della propria richiesta quando
+l'impostazione del dispositivo lo chiede, chiude la trama quando la funzione
+di controllo la dichiara completa oppure dopo \code{silence\_ms} senza byte, e
+in caso di timeout ritrasmette finché restano tentativi. Ogni transizione
+aggiorna le statistiche, e ogni trama va alla funzione di traccia con il suo
+tempo.
+
+\section{Il registro dei dispositivi}
+\label{sec:registry}
+\textit{Codice: \file{core/registry/dut.c}, \file{core/registry/json.c}.}
+
+Un dispositivo in prova è un file JSON \cite{rfc8259} nella cartella
+dell'utente, mai nel repository. Il formato ha un nome e una versione
+(\code{"format": "bussola-device/1"}); un file di altro formato viene
+rifiutato. Poiché lo stesso adattatore è \file{/dev/cu.usbserial-X} su
+macOS, \file{/dev/ttyUSB0} su Linux e \file{COM5} su Windows, la porta è
+salvata una volta per sistema, e il file registra sistema, versione,
+architettura, versione di Bussola e ora del salvataggio:
+
+\begin{lstlisting}[style=bssh]
+"link": {
+  "port": { "macos": "/dev/cu.usbserial-X", "linux": "/dev/ttyUSB0", "windows": "COM5" },
+  "baud": 9600, "parity": "E", "data_bits": 8, "stop_bits": 1, ... },
+"modbus": { "unit_id": 2, "timeout_ms": 300, "silence_ms": 20, "retries": 1,
+  "address_base": 0, "word_order": "ABCD", "read_function": 3, "max_regs": 125, ... },
+"registers": [ { "name": "freq_ch1", "address": 51, "type": "u16",
+                 "scale": 0.1, "unit": "Hz" } ],
+"saved_on": { "os": "macos", "os_version": "macOS 15.2", "arch": "arm64",
+              "app_version": "0.1.0", "time": "2026-12-21T22:00:00Z" }
+\end{lstlisting}
+
+Il blocco \code{modbus} contiene le convenzioni che cambiano da un produttore
+all'altro: notazione degli indirizzi (PDU da 0 o manuale da 1), ordine delle
+parole a 32 bit (ABCD, CDAB, BADC, DCBA), funzione di lettura (03 o 04), la
+richiesta più grande che il dispositivo accetta, la pausa tra le richieste,
+timeout, silenzio e tentativi. Un file di dispositivo può arrivare da
+un'altra persona, quindi il lettore lo tratta come non fidato: al massimo
+64\,KB, profondità 8, stringhe di 512 byte, ogni numero riportato nel suo
+intervallo valido, e nomi di file costruiti solo con lettere, cifre e
+trattini.
+
+\section{Memoria}
+
+\file{families/}, \file{core/codec} e \file{core/link} non allocano mai, e il
+percorso di una richiesta nella sessione usa buffer fissi più grandi della
+trama più lunga di ogni variante (600 byte contro 513 per ASCII). Solo
+\file{core/registry} alloca, quando legge un file, prima di ogni comunicazione.

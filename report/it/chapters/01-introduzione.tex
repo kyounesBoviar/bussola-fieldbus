@@ -1,0 +1,66 @@
+\chapter{Introduzione}
+
+Bussola è uno strumento da banco per comunicare con dispositivi di campo
+durante lo sviluppo e le prove. La versione 0.1.0 copre la famiglia Modbus
+nelle sue tre varianti (RTU, ASCII, TCP), sui mezzi seriali ed Ethernet che
+la letteratura le associa, e funziona allo stesso modo su macOS, Linux e
+Windows. Questa relazione descrive cosa fa il programma, quali norme segue,
+dove si trova ogni parte del codice e perché è stata presa ogni scelta, con
+la sua fonte.
+
+\section{Contenuto della versione 0.1.0}
+
+\begin{itemize}
+  \item \textbf{Famiglia}: Modbus, con le codifiche di trama RTU, ASCII e TCP
+    in cartelle separate sopra un unico livello applicativo
+    (Capitolo~\ref{ch:modbus}). Terminale seriale, monitor di bus e CAN sono
+    dichiarati nel catalogo come famiglie previste (Capitolo~\ref{ch:future}).
+  \item \textbf{Mezzi}: RS-232, RS-422, RS-485 a due e a quattro fili per le
+    varianti seriali; Ethernet, 10BASE-T1L, 10BASE-T1S e 10BASE-T1M per
+    Modbus TCP (Capitolo~\ref{ch:physical}).
+  \item \textbf{Rilevamento}: elenco delle porte seriali e delle interfacce di
+    rete su ogni sistema operativo, e identificazione delle impostazioni
+    seriali a cui un dispositivo Modbus risponde (Capitolo~\ref{ch:discovery}).
+  \item \textbf{Dispositivi in prova}: lo sviluppatore descrive un dispositivo
+    una volta, gli dà un nome e lo salva; il file registra la porta per ogni
+    sistema operativo e il sistema su cui è stato salvato
+    (Sezione~\ref{sec:registry}).
+  \item \textbf{Interfaccia}: una console che appare uguale sui tre sistemi,
+    secondo il prototipo di interfaccia del progetto (Capitolo~\ref{ch:usage}).
+\end{itemize}
+
+\section{Terminologia}
+
+\begin{description}
+  \item[Dispositivo in prova (DUT)] il dispositivo in sviluppo o in verifica,
+    come descritto e salvato in Bussola: nome, famiglia, protocollo, mezzo,
+    porta, parametri e mappa dei registri.
+  \item[Famiglia] un gruppo di protocolli che condividono un livello
+    applicativo (Modbus) o un modo di lavorare (terminale seriale, monitor di
+    bus, CAN).
+  \item[Mezzo] il livello fisico e la sua topologia: bus RS-485 a due fili,
+    segmento multipunto 10BASE-T1S, e così via.
+  \item[Master, client; slave, server] i documenti Modbus usano client e
+    server per TCP e master e slave per le linee seriali; questa relazione
+    segue il documento che cita.
+\end{description}
+
+\section{Principi di progetto}
+
+Quattro principi attraversano il codice e questa relazione.
+
+\begin{enumerate}
+  \item \textbf{Ogni numero ha una fonte.} Limiti, tempi e valori predefiniti
+    vengono da una norma, una nota applicativa o una misura pubblicata con
+    revisione, citata dove viene usata, nei commenti del codice e qui.
+  \item \textbf{Un nucleo, tre piattaforme.} Il codice dei protocolli esiste
+    una sola volta; solo il codice che chiama il sistema operativo è scritto
+    per sistema, in \file{platform/macos}, \file{platform/linux} e
+    \file{platform/windows}.
+  \item \textbf{Dati, non diramazioni.} Le interfacce costruiscono i menu da
+    un catalogo di famiglie, protocolli e mezzi, così aggiungere un protocollo
+    non cambia nessuna interfaccia (Sezione~\ref{sec:catalog}).
+  \item \textbf{Le macchine vecchie contano.} Bussola si compila con un solo
+    compilatore C99 e funziona da macOS 10.13, Windows 7 e qualsiasi Linux
+    mantenuto (Sezione~\ref{sec:old}).
+\end{enumerate}

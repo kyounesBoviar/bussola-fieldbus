@@ -1,0 +1,23 @@
+\chapter{Future families and work}
+\label{ch:future}
+
+The catalog already declares three planned families; each has a folder with
+a short description.
+
+\begin{description}
+  \item[Serial terminal] text commands over a serial port, for devices with a
+    text debug interface. It reuses the link and session unchanged and adds a
+    framing that ends a reply at a line terminator.
+  \item[Bus monitor] passive listening on an RS-485 bus, frames split by
+    silence and decoded with the existing Modbus framings, with no
+    transmission.
+  \item[CAN] classical CAN and CAN FD. CAN adapters are not serial ports, so
+    this family needs a new link type and a platform file per system
+    (SocketCAN on Linux, vendor libraries elsewhere).
+\end{description}
+
+Other work identified in this report: Modbus/TCP Security with TLS for the TCP
+link \cite{modbus-tcp-security-2021,ferst-2025}; native window interfaces on
+each system calling the same public header; a silence default measured on the
+bench (Section~\ref{sec:timing}); and the TIA-232-F limits from a primary
+source (Table~\ref{tab:media}).

@@ -1,0 +1,188 @@
+\chapter{La famiglia Modbus}
+\label{ch:modbus}
+
+Modbus è un unico protocollo applicativo trasportato in tre modi. La Protocol
+Data Unit (PDU), un codice funzione seguito dai dati, è uguale ovunque ed è
+lunga al massimo 253 byte \cite[\S4.1]{modbus-app-2012}; cambia solo la trama
+attorno. Bussola rispecchia questo nelle cartelle:
+\file{families/modbus/common} contiene la PDU e le funzioni, mentre
+\file{rtu/}, \file{ascii/} e \file{tcp/} contengono ciascuna una codifica di
+trama. Ogni codifica è un oggetto della stessa interfaccia:
+
+\begin{lstlisting}
+typedef struct {
+    const char *protocol_id;
+    size_t (*encode)(bs_mb_t *m, uint8_t unit, const uint8_t *pdu, size_t n,
+                     uint8_t *adu, size_t cap);
+    int (*complete)(bs_mb_t *m, const uint8_t *rx, size_t n);
+    int (*decode)(bs_mb_t *m, uint8_t unit, const uint8_t *rx, size_t n,
+                  uint8_t *pdu, size_t cap);
+} bs_mb_framing_t;
+\end{lstlisting}
+
+\file{encode} avvolge una PDU; \file{complete} dice alla sessione quando una
+risposta è intera; \file{decode} la verifica e la estrae. Le funzioni in
+\file{common/modbus.c} (\code{bs\_mb\_read\_regs}, \code{bs\_mb\_write\_single},
+\code{bs\_mb\_write\_multiple}, \code{bs\_mb\_send\_raw}) sono identiche per
+le tre varianti.
+
+\section{Livello applicativo comune}
+\label{sec:pdu}
+\textit{Codice: \file{families/modbus/common/modbus.c}.}
+
+\begin{table}[ht]
+\centering\small
+\caption{Funzioni implementate nella versione 0.1.0 \cite{modbus-app-2012}.}
+\begin{tabularx}{\textwidth}{@{}llXl@{}}
+\toprule
+Codice & Nome & Limiti & Paragrafo \\
+\midrule
+03 & Read Holding Registers & 1--125 registri & \S6.3 \\
+04 & Read Input Registers & 1--125 registri & \S6.4 \\
+06 & Write Single Register & un registro; la risposta ripete la richiesta & \S6.6 \\
+16 & Write Multiple Registers & 1--123 registri & \S6.12 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Una risposta di eccezione porta il codice funzione più \code{0x80} e un byte
+di eccezione \cite[\S7]{modbus-app-2012}; Bussola la restituisce come
+\code{BS\_E\_EXCEPTION\_BASE} meno il codice e ne stampa il nome. La lunghezza
+attesa di una risposta segue dalla funzione: per 03 e 04 è
+$2 + \text{numero di byte}$, per 06 e 16 è 5, per un'eccezione 2
+(\code{bs\_mb\_expected\_pdu\_len}). Così la sessione chiude una trama appena
+è completa, senza aspettare il silenzio.
+
+\section{Modbus RTU}
+\label{sec:rtu}
+\textit{Codice: \code{families/modbus/rtu/modbus\_rtu.c}, \code{core/codec/crc\_lrc.c}.}
+
+Una trama RTU è l'indirizzo dell'unità, la PDU e un CRC-16, al massimo 256
+byte; ogni carattere è di 11 bit: start, 8 dati, parità o un secondo bit di
+stop, stop \cite[\S2.5.1]{modbus-serial-2006}. La parità pari è quella
+predefinita; senza parità servono due bit di stop. Gli indirizzi sono 0 per il
+broadcast, 1--247 per gli slave, 248--255 riservati
+\cite[\S2.2]{modbus-serial-2006}.
+
+\subsection{CRC-16/MODBUS}
+Il controllo è il CRC-16 con polinomio \code{0x8005} elaborato in forma
+riflessa (\code{0xA001}), valore iniziale \code{0xFFFF}, nessuno XOR finale,
+inviato con il byte basso per primo \cite{modbus-serial-2006,williams-1993}.
+Il suo valore di verifica sulla stringa ASCII ``123456789'' è \code{0x4B37}
+\cite{reveng-catalogue}. Bussola ha una versione di riferimento bit per bit e
+una versione a tabella generata dalla prima; le prove le eseguono entrambe sui
+vettori pubblicati e su dati casuali. Su una trama ricevuta con il suo CRC il
+calcolo dà 0, ed è così che \code{rtu\_decode} la verifica.
+
+\begin{lstlisting}
+uint16_t bs_crc16_modbus(const uint8_t *buf, size_t len)
+{
+    uint16_t crc = 0xFFFFu;
+    for (size_t i = 0u; i < len; i++) {
+        crc = (uint16_t)(crc ^ buf[i]);
+        for (unsigned b = 0u; b < 8u; b++)
+            crc = (crc & 1u) ? (uint16_t)((crc >> 1) ^ 0xA001u) : (uint16_t)(crc >> 1);
+    }
+    return crc;
+}
+\end{lstlisting}
+
+Il CRC è adeguato allo scopo ma non è il miglior polinomio a 16 bit per
+trame corte: Koopman e Chakravarty lo riportano con una distanza di Hamming
+inferiore alla migliore ottenibile per parole di dati da 8 a 241 bit
+\cite{koopman-2004}, che comprendono una richiesta tipica. Non si può cambiare
+senza rompere la compatibilità; la parità pari su ogni carattere aggiunge un
+secondo controllo.
+
+\subsection{Tempi di trama e adattatori USB}
+\label{sec:timing}
+La guida della linea seriale chiude una trama RTU dopo 3,5 caratteri di
+silenzio e scarta una trama con una pausa superiore a 1,5 caratteri; oltre
+19200\,bit/s i tempi sono fissi a 1,75\,ms e 750\,$\mu$s
+\cite[\S2.5.1.1]{modbus-serial-2006}. Un programma su PC non può osservare in
+modo affidabile queste pause attraverso un adattatore USB, che consegna i
+byte in pacchetti USB: gli adattatori FTDI trattengono un buffer parzialmente
+pieno fino a 16\,ms in modo predefinito \cite{ftdi-an232b04}, e la richiesta
+di una lettura di 50 registri è stata misurata impiegare circa 41\,ms tra
+adattatore USB e PC \cite{gaitan-2026}. Bussola quindi:
+\begin{enumerate}
+  \item chiude una risposta appena è arrivata la lunghezza implicata dalla
+    funzione;
+  \item altrimenti la chiude dopo un silenzio di \code{silence\_ms}
+    (predefinito 20\,ms, più del latency timer predefinito) e lascia giudicare
+    il CRC;
+  \item non accetta mai una trama solo in base ai tempi.
+\end{enumerate}
+Il valore di 20\,ms è un punto di partenza da confermare con misure al banco;
+è un'impostazione per dispositivo.
+
+\section{Modbus ASCII}
+\label{sec:ascii}
+\textit{Codice: \code{families/modbus/ascii/modbus\_ascii.c}.}
+
+Una trama ASCII inizia con i due punti, porta indirizzo e PDU come caratteri
+esadecimali, poi l'LRC, e termina con CR LF; tra i caratteri può passare fino
+a un secondo \cite[\S2.5.2]{modbus-serial-2006}. L'LRC è il complemento a due
+della somma a 8 bit dei byte; per \code{11 03 00 6B 00 03} vale \code{7E},
+quindi la trama è \code{:1103006B00037E} seguita da CR LF. Poiché le trame
+sono delimitate da caratteri, il silenzio non conta: una risposta è completa
+al LF. L'LRC è un checksum per somma, e i checksum di questa famiglia rilevano
+meno errori dei CRC \cite{maxino-2009}; RTU è preferibile quando il
+dispositivo offre entrambi. ASCII usa di solito 7 bit di dati, valore che
+Bussola propone.
+
+\section{Modbus TCP}
+\label{sec:tcp}
+\textit{Codice: \code{families/modbus/tcp/modbus\_tcp.c}, \code{platform/*/net\_*.c}.}
+
+Modbus TCP antepone alla PDU l'intestazione MBAP di 7 byte: identificativo di
+transazione, identificativo di protocollo 0, lunghezza di unità più PDU, e
+identificativo di unità; non c'è checksum, l'integrità la garantisce TCP; la
+porta registrata è 502 \cite[\S3]{modbus-tcp-2006}. TCP è un flusso di byte:
+una risposta può arrivare a pezzi, o due in una sola lettura, quindi
+\code{tcp\_complete} legge il campo lunghezza e attende esattamente
+$6 + \text{lunghezza}$ byte; \code{tcp\_decode} accetta solo
+l'identificativo di transazione che ha inviato. Un dispositivo raggiunto
+direttamente usa l'unità 255; dietro un gateway l'unità è l'indirizzo
+seriale. La connessione resta aperta, con TCP\_NODELAY e SO\_KEEPALIVE
+impostati, come raccomanda la guida. La versione 0.1.0 invia una richiesta
+alla volta.
+
+\section{Cosa dicono le misure su queste scelte}
+\label{sec:measured}
+
+La Tabella~\ref{tab:mapping} collega i colli di bottiglia misurati in studi
+recenti alle scelte descritte sopra.
+
+\begin{table}[ht]
+\centering\small
+\caption{Colli di bottiglia misurati e come Bussola li affronta.}
+\label{tab:mapping}
+\begin{tabularx}{\textwidth}{@{}XXl@{}}
+\toprule
+Risultato & Bussola & Fonte \\
+\midrule
+PC e adattatore USB aggiungono circa 40\,ms e variabilità & risposta chiusa prima per lunghezza, poi per silenzio; tempo di andata e ritorno misurato & \cite{gaitan-2026} \\
+Leggere i registri uno alla volta ha richiesto circa 3,7\,s contro 0,17\,s con una sola richiesta & \code{regs} unisce i registri vicini in una sola richiesta & \cite{gaitan-2025} \\
+Elaborazione del server 5--6\,ms per un registro; il protocollo non garantisce un tempo di risposta & timeout e tentativi per dispositivo & \cite{gaitan-2022} \\
+Contatori di trame buone, errori CRC e timeout, e tempo massimo di andata e ritorno, separano guasti di cablaggio da errori di configurazione & \code{stats}: richieste, risposte, timeout, tentativi, CRC, trama, eccezioni, ultimo e massimo tempo & \cite{gaitan-2022} \\
+Un host Windows non riusciva a interrogare più di 39 slave emulati & console leggera, una sessione per dispositivo & \cite{gaitan-2022} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Sicurezza}
+\label{sec:mbsecurity}
+
+Modbus non ha autenticazione. Per TCP, Modbus/TCP Security aggiunge TLS
+\cite{modbus-tcp-security-2021}. Misurato su un STM32F7 senza acceleratore
+crittografico, il cifrario predefinito AES-256-GCM ha aumentato la latenza
+delle richieste del 66\,\% rispetto a Modbus TCP semplice, e un cifrario di
+sola autenticazione del 47\,\%; una connessione con chiavi effimere e
+autenticazione del client ha richiesto 1,5\,s su un ESP32-C3 \cite{ferst-2025}.
+Un'alternativa più leggera e non normata aggiunge un codice di autenticazione
+Chaskey-12 e un contatore, con l'8,7\,\% di sovraccarico al carico utile
+massimo \cite{katulic-2023}. Entrambi gli studi concordano che i sistemi di
+automazione hanno bisogno di integrità e autenticità più che di riservatezza.
+La versione 0.1.0 non implementa TLS; è indicato tra gli sviluppi futuri del
+collegamento TCP.

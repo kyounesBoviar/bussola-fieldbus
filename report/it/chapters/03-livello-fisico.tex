@@ -1,0 +1,112 @@
+\chapter{Livelli fisici e topologie}
+\label{ch:physical}
+
+Il software non può correggere una topologia sbagliata, ma deve conoscere
+quella su cui lavora: la topologia decide timeout, eco, indirizzi e gli errori
+da aspettarsi. Ogni mezzo è una riga del catalogo
+(\file{core/catalog/catalog.c}) con i suoi limiti, la sua fonte e un disegno
+ASCII che la console mostra quando l'utente lo sceglie.
+
+\section{Limiti di ogni mezzo}
+
+\begin{table}[ht]
+\centering\small
+\caption{Mezzi del catalogo. I valori IEEE sono minimi garantiti: portate
+maggiori o più nodi sono ammessi se il segmento rispetta ancora le sue
+specifiche elettriche \cite{ieee-8023cg-2019,ti-sbaa743}.}
+\label{tab:media}
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+Mezzo & Lunghezza massima & Nodi massimi & Fonte \\
+\midrule
+RS-232 & cavo corto, punto-punto & 2 & \cite{modbus-serial-2006}, \S3 \\
+RS-422 & 1200\,m (teorici) & 1 trasmettitore, 10 ricevitori & \cite{ti-slla070d}, Tab.\,4 \\
+RS-485 & 1200\,m a 100\,kb/s; 12\,m a 10\,Mb/s & 32 carichi unitari; 256 con ricetrasmettitori da 1/8 UL & \cite{ti-slla272d}, \S\S2, 8, 9 \\
+Modbus su RS-485 & 1000\,m a 9600\,Bd & 32 senza ripetitore & \cite{modbus-serial-2006}, \S3 \\
+10BASE-T1L & almeno 1000\,m, fino a 10 connettori in linea & 2 & \cite{ieee-8023cg-2019}, Cl.\,146 \\
+10BASE-T1S & almeno 25\,m multipunto; 15\,m punto-punto & almeno 8 & \cite{ieee-8023cg-2019}, Cl.\,147 \\
+10BASE-T1M & almeno 50\,m & almeno 16 & \cite{ieee-8023da-2026}, Cl.\,188 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La riga RS-232 è volutamente incompleta: i limiti di TIA-232-F non sono nei
+documenti raccolti per questa versione, e nessun valore viene scritto senza
+una fonte primaria.
+
+\section{RS-485}
+
+RS-485 definisce solo le caratteristiche elettriche di trasmettitori e
+ricevitori per una linea bilanciata multipunto; il protocollo è lasciato a
+norme di livello superiore come Modbus \cite{ti-slla272d}. La
+Figura~\ref{fig:rs485} mostra la topologia raccomandata da entrambi i
+documenti.
+
+\begin{figure}[ht]
+\centering
+\input{../common/figures/rs485}
+\caption{Bus RS-485 a due fili \cite{ti-slla272d,modbus-serial-2006}.}
+\label{fig:rs485}
+\end{figure}
+
+Le regole che contano per il software e per il lavoro al banco sono:
+\begin{itemize}
+  \item \textbf{Cascata e derivazioni corte.} Una derivazione dovrebbe essere
+    più corta di un decimo del tempo di salita del trasmettitore moltiplicato
+    per la velocità del segnale; TI indica 7\,ft per un trasmettitore da
+    100\,ns e 38\,ft per uno da 500\,ns su un cavo con velocità del 78\,\%
+    \cite[\S6]{ti-slla272d}.
+  \item \textbf{Terminazione} con una resistenza pari all'impedenza del cavo,
+    120\,$\Omega$, solo alle due estremità della dorsale \cite[\S6]{ti-slla272d}.
+  \item \textbf{Failsafe.} Il failsafe integrato ha un margine di rumore nel
+    caso peggiore di soli 10\,mV; i bus rumorosi richiedono una polarizzazione
+    esterna, che costa fino a 20 carichi unitari, così i ricetrasmettitori da
+    1/8 UL permettono 96 dispositivi invece di 256 \cite[\S\S7--8]{ti-slla272d}.
+  \item \textbf{Lunghezza e velocità.} Una regola prudente tiene il prodotto
+    della lunghezza in metri per la velocità in bit/s sotto $10^7$; a bassa
+    velocità la resistenza del cavo limita la lunghezza a circa 1200\,m per
+    22\,AWG \cite[\S9]{ti-slla272d}.
+  \item \textbf{Massa.} Le differenze di potenziale di massa si sommano come
+    rumore di modo comune; i collegamenti robusti usano l'isolamento galvanico
+    con un solo riferimento di massa \cite[\S11]{ti-slla272d}.
+  \item \textbf{Un trasmettitore alla volta.} La contesa del bus va evitata
+    via software \cite[\S3]{ti-slla272d}; in Modbus lo garantisce il master
+    interrogando uno slave alla volta.
+\end{itemize}
+
+Gli adattatori a due fili possono ricevere la propria trasmissione.
+L'impostazione \code{echo} del dispositivo dice alla sessione di toglierla
+(Sezione~\ref{sec:session}).
+
+\section{Ethernet a coppia singola: 10BASE-T1L, T1S e T1M}
+
+IEEE 802.3cg-2019 aggiunge due livelli fisici a 10\,Mb/s su una coppia
+bilanciata. 10BASE-T1L è punto-punto e full duplex, per almeno 1000\,m con
+fino a dieci connettori in linea, e usa PAM3 a 7,5\,MBd con codifica 4B3T
+\cite[Cl.\,146]{ieee-8023cg-2019}. 10BASE-T1S funziona punto-punto per
+almeno 15\,m, oppure su un segmento multipunto di almeno 25\,m con almeno
+otto nodi e derivazioni fino a 10\,cm, condividendo 10\,Mb/s; usa la codifica
+Manchester differenziale \cite[Cl.\,147]{ieee-8023cg-2019}. IEEE
+802.3da-2026 aggiunge 10BASE-T1M, solo multipunto, per almeno 16 nodi su
+almeno 50\,m, con assegnazione automatica degli identificativi di nodo
+(Dynamic PLCA) \cite[Cl.\,188]{ieee-8023da-2026}.
+
+\begin{figure}[ht]
+\centering
+\input{../common/figures/t1s}
+\caption{Segmento multipunto 10BASE-T1S/T1M (sopra) e collegamento 10BASE-T1L (sotto).}
+\label{fig:t1s}
+\end{figure}
+
+Sul segmento multipunto è il livello fisico stesso a concedere i turni di
+trasmissione (PLCA, Clause 148), quindi l'accesso è limitato senza un master
+che interroga; TI classifica il determinismo di RS-485 come affidato al
+software e quello di 10BASE-T1S come garantito da PLCA \cite{ti-sbaa743}.
+
+\textbf{Come questi mezzi entrano in Bussola.} Trasportano trame Ethernet,
+quindi Modbus raggiunge un dispositivo su di essi come normale Modbus TCP su
+IP. Non serve nuovo codice di protocollo: \file{core/link} apre una
+connessione TCP come su qualsiasi Ethernet. Il PC raggiunge il segmento
+tramite un adattatore Ethernet a coppia singola, che è hardware; il file del
+dispositivo registra il mezzo, così diagnostica e console mostrano i limiti
+giusti.

@@ -1,0 +1,35 @@
+% !TeX program = pdflatex
+% !BIB program = bibtex
+% !TeX spellcheck = it_IT
+% !TeX encoding = UTF-8
+% Relazione tecnica di Bussola, italiano. Compilazione: aprire in TeXstudio e
+% premere F5 (Compila e visualizza), oppure  sh report/build.sh it  dalla
+% cartella del repository.
+\documentclass[11pt,a4paper]{report}
+\newif\ifitalian \italiantrue
+\usepackage{babel}
+\babelprovide[import, main]{italian}
+\input{../common/preamble}
+
+\title{\textbf{Bussola}\\[4pt] \large Uno strumento da banco per dispositivi di campo in prova\\ Relazione tecnica, versione 0.1.0}
+\author{Gli autori di Bussola}
+\date{21 dicembre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\input{chapters/01-introduzione}
+\input{chapters/02-norme}
+\input{chapters/03-livello-fisico}
+\input{chapters/04-modbus}
+\input{chapters/05-architettura}
+\input{chapters/06-rilevamento}
+\input{chapters/07-codifica}
+\input{chapters/08-uso}
+\input{chapters/09-verifica}
+\input{chapters/10-sviluppi}
+
+\bibliographystyle{unsrtnat}
+\bibliography{../common/references}
+\end{document}

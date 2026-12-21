@@ -1,0 +1,22 @@
+{
+  "format": "bussola-device/1",
+  "name": "Generic Modbus RTU device",
+  "family": "modbus",
+  "protocol": "modbus-rtu",
+  "medium": "rs485-2w",
+  "link": {
+    "port": { "macos": "/dev/cu.usbserial-XXXX", "linux": "/dev/ttyUSB0", "windows": "COM3" },
+    "baud": 19200, "parity": "E", "data_bits": 8, "stop_bits": 1, "rs485_kernel": 0,
+    "host": "", "tcp_port": 502
+  },
+  "modbus": {
+    "unit_id": 1, "timeout_ms": 300, "silence_ms": 20, "delay_ms": 0, "retries": 1,
+    "address_base": 0, "word_order": "ABCD", "read_function": 3, "max_regs": 125, "strip_echo": 0
+  },
+  "registers": [
+    { "name": "example_u16", "address": 0, "type": "u16", "scale": 1, "unit": "" },
+    { "name": "example_f32", "address": 10, "type": "f32", "scale": 1, "unit": "" }
+  ],
+  "notes": "Example file. Copy it to your devices folder (bussola --devices-dir) and edit it.",
+  "saved_on": { "os": "", "os_version": "", "arch": "", "app_version": "0.1.0", "time": "" }
+}

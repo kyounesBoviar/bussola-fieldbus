@@ -1,0 +1,70 @@
+\chapter{Coding standard}
+\label{ch:coding}
+
+\section{Sources and their roles}
+
+\begin{table}[ht]
+\centering\small
+\caption{Coding sources.}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Source & Role & How it is applied \\
+\midrule
+ISO/IEC 9899:1999 \cite{iso-c99} & the language & \code{-std=c99 -pedantic}; no compiler extensions outside \file{platform/} \\
+MISRA C:2025 \cite{misra-c-2025} & error prevention through a safer subset & mandatory rules always; others tailored; departures recorded \\
+SEI CERT C \cite{cert-c-2016} & safety of untrusted input & every length checked against the specification limit before any index \\
+Schreiner \cite{schreiner-1993} & structure & interfaces as structures of function pointers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Why a tailored rule set}
+
+Applying a whole coding standard is not evidently useful. Boogerd and Moonen
+checked about forty releases of an industrial embedded C product against
+MISRA C 2004 and traced rule violations to the faults later fixed. Violations
+of 88 rules appeared, but only 10 of those rules predicted faults better than
+chance, about half never matched a fault, and the useful rules differed from
+those of their earlier study on another project
+\cite{boogerd-2009,boogerd-2008}. They advise starting from a minimal rule set
+and adding rules that prove useful. Bagnara and colleagues describe MISRA C
+as error prevention rather than bug finding, and a deviation as acceptable
+when it is needed and safe and a reviewer can be convinced of both
+\cite{bagnara-2018}. Bussola follows both: the mandatory rules always,
+the others where they prevent real faults, and each departure written down.
+
+\section{Rules of the code}
+
+\begin{enumerate}
+  \item Fixed-width types from \file{stdint.h} for every field on the wire.
+  \item No allocation in \file{families/}, \file{core/codec}, \file{core/link}
+    and the request path of a session; frame buffers are fixed.
+  \item Every function that can fail returns 0 or a negative \code{BS\_E*}
+    code; there is no global error variable.
+  \item Warnings \code{-Wall -Wextra -Wconversion} are treated as errors;
+    version 0.1.0 builds with none on gcc, clang and MinGW-w64.
+  \item Every protocol rule carries a comment naming its clause, for example
+    \code{/* Serial Line V1.02, 2.5.1 */}.
+  \item Every algorithm with published vectors is tested against them.
+  \item Input from a bus or a file is untrusted: lengths are checked, the JSON
+    reader has size, depth and string limits, numbers are clamped, file names
+    are sanitised.
+  \item Console output is plain ASCII within 78 columns.
+\end{enumerate}
+
+\section{Where each rule shows in the code}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Rule & Example \\
+\midrule
+Fixed buffers & \code{BS\_FRAME\_MAX} in \file{core/session/session.h} \\
+Error codes & \code{core/util/bs\_err.h} \\
+Clause comments & \file{families/modbus/*/} headers of each file \\
+Untrusted input & \file{core/registry/json.c}, \code{bs\_dut\_file\_name} \\
+Platform isolation & only \file{platform/*/} includes system headers \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,57 @@
+\chapter{Standards and sources}
+\label{ch:standards}
+
+\section{Documents Bussola implements}
+
+Table~\ref{tab:normative} lists the documents whose rules the code follows.
+Where this report gives a clause number, it is the clause of these documents.
+
+\begin{table}[ht]
+\centering\small
+\caption{Normative and reference documents.}
+\label{tab:normative}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Topic & Document & Used for \\
+\midrule
+Modbus PDU & Modbus Application Protocol V1.1b3 \cite{modbus-app-2012} & function codes, limits, exceptions \\
+RTU, ASCII & Modbus over Serial Line V1.02 \cite{modbus-serial-2006} & framing, CRC, LRC, timing, addressing \\
+TCP & Modbus Messaging on TCP/IP V1.0b \cite{modbus-tcp-2006} & MBAP header, connections \\
+TCP security & Modbus/TCP Security v36 \cite{modbus-tcp-security-2021} & future work (Section~\ref{sec:mbsecurity}) \\
+RS-485 & TI SLLA272D \cite{ti-slla272d} & topology, termination, failsafe, loads, length \\
+RS-422 & TI SLLA070D \cite{ti-slla070d} & drivers, receivers, length \\
+Single pair Ethernet & IEEE 802.3cg-2019 \cite{ieee-8023cg-2019}, 802.3da-2026 \cite{ieee-8023da-2026} & T1L, T1S, T1M limits \\
+Comparison & TI SBAA743 \cite{ti-sbaa743} & RS-485 versus 10BASE-T1S \\
+CRC & Williams \cite{williams-1993}, RevEng \cite{reveng-catalogue}, Koopman \cite{koopman-2004} & algorithm, check value, strength \\
+C language & ISO/IEC 9899:1999 \cite{iso-c99} & language \\
+Coding & MISRA C:2025 \cite{misra-c-2025}, SEI CERT C \cite{cert-c-2016} & rule sets (Chapter~\ref{ch:coding}) \\
+JSON & RFC 8259 \cite{rfc8259} & device files \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Are the Modbus documents current?}
+
+The Modbus documents carry dates of 2006 and 2012, which raises the question
+whether they are still the current editions. They are: as of December 2026
+the Modbus Organization still lists Application Protocol V1.1b3 and Serial
+Line V1.02 as the documents to use \cite{modbus-app-2012,modbus-serial-2006}.
+The age is deliberate. Every installed device depends on the frame format,
+the CRC and the timing rules; changing them would break interoperability, so
+the core is frozen and new work is added beside it.
+
+What changed is security. Modbus/TCP Security wraps the unchanged MBAP frame
+in TLS 1.2 or newer on port 802, current revision v36 of July
+2021 \cite{modbus-tcp-security-2021}. For serial lines there is no Modbus
+Organization security standard; an IETF individual draft proposes one with
+informational status only \cite{liu-serial-security-draft}.
+
+\section{Peer-reviewed measurements}
+
+The design was checked against recent measurements of Modbus systems
+(Section~\ref{sec:measured}): three studies of Modbus RTU timing on an
+STM32F7 server and a Windows client
+\cite{gaitan-2022,gaitan-2025,gaitan-2026}, a study of TLS cost on Modbus TCP
+\cite{ferst-2025}, and a study of message authentication codes as a lighter
+alternative \cite{katulic-2023}. Their findings are mapped to design
+decisions in Table~\ref{tab:mapping}.

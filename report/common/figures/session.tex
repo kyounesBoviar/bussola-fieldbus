@@ -1,0 +1,14 @@
+% session.tex - request/reply state machine of core/session.
+\begin{tikzpicture}[node distance=9mm and 14mm]
+  \node[core] (idle) {IDLE};
+  \node[core, right=of idle] (send) {SENDING};
+  \node[core, right=of send] (wait) {WAIT\_REPLY};
+  \node[core, right=of wait] (done) {DONE};
+  \node[core, below=12mm of wait] (turn) {TURNAROUND};
+  \draw[arr] (idle) -- node[above, font=\footnotesize] {submit} (send);
+  \draw[arr] (send) -- node[above, font=\footnotesize] {\LL{written}{scritto}} (wait);
+  \draw[arr] (wait) -- node[above, font=\footnotesize, align=center] {\LL{complete}{completa}\\[-1pt]\LL{or silence}{o silenzio}} (done);
+  \draw[arr] (wait.north) to[bend right=35] node[above, font=\footnotesize] {\LL{timeout, retry left}{timeout, tentativi rimasti}} (send.north);
+  \draw[arr] (send.south) |- node[pos=0.75, below, font=\footnotesize] {\LL{broadcast}{broadcast}} (turn.west);
+  \draw[arr] (turn.east) -| node[pos=0.25, below, font=\footnotesize] {\LL{delay}{attesa}} (done.south);
+\end{tikzpicture}

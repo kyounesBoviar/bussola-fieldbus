@@ -1,0 +1,25 @@
+\chapter{Famiglie e lavori futuri}
+\label{ch:future}
+
+Il catalogo dichiara già tre famiglie previste; ognuna ha una cartella con
+una breve descrizione.
+
+\begin{description}
+  \item[Terminale seriale] comandi di testo su una porta seriale, per
+    dispositivi con un'interfaccia di debug testuale. Riusa invariati
+    collegamento e sessione e aggiunge una codifica che chiude una risposta al
+    terminatore di riga.
+  \item[Monitor di bus] ascolto passivo di un bus RS-485, trame separate dal
+    silenzio e decodificate con le codifiche Modbus esistenti, senza
+    trasmettere.
+  \item[CAN] CAN classico e CAN FD. Gli adattatori CAN non sono porte
+    seriali, quindi questa famiglia richiede un nuovo tipo di collegamento e
+    un file di piattaforma per sistema (SocketCAN su Linux, librerie dei
+    produttori altrove).
+\end{description}
+
+Altri lavori individuati in questa relazione: Modbus/TCP Security con TLS per
+il collegamento TCP \cite{modbus-tcp-security-2021,ferst-2025}; interfacce a
+finestre native su ogni sistema che chiamino lo stesso header pubblico; un
+valore di silenzio misurato al banco (Sezione~\ref{sec:timing}); e i limiti
+di TIA-232-F da una fonte primaria (Tabella~\ref{tab:media}).

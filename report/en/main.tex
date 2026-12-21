@@ -1,0 +1,33 @@
+% !TeX program = pdflatex
+% !BIB program = bibtex
+% !TeX spellcheck = en_GB
+% !TeX encoding = UTF-8
+% Bussola technical report, English. Build: open in TeXstudio and press F5
+% (Build & View), or run  sh report/build.sh en  from the repository root.
+\documentclass[11pt,a4paper]{report}
+\newif\ifitalian \italianfalse
+\usepackage[british]{babel}
+\input{../common/preamble}
+
+\title{\textbf{Bussola}\\[4pt] \large A bench tool for fieldbus devices under test\\ Technical report, version 0.1.0}
+\author{The Bussola authors}
+\date{21 December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\input{chapters/01-introduction}
+\input{chapters/02-standards}
+\input{chapters/03-physical}
+\input{chapters/04-modbus}
+\input{chapters/05-architecture}
+\input{chapters/06-discovery}
+\input{chapters/07-coding}
+\input{chapters/08-usage}
+\input{chapters/09-verification}
+\input{chapters/10-future}
+
+\bibliographystyle{unsrtnat}
+\bibliography{../common/references}
+\end{document}

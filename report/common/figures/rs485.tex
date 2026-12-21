@@ -1,0 +1,18 @@
+% rs485.tex - two-wire RS-485 bus as recommended by TI SLLA272D and the
+% Modbus serial line guide: daisy chain, short stubs, termination at both
+% ends only, biasing at one point.
+\begin{tikzpicture}
+  \draw[wire] (0,0) -- (13,0);
+  \node[box, core, minimum width=26mm] (m) at (1.6,1.6) {Master\\ \small PC + USB--RS-485};
+  \foreach \x/\t in {5/ID 1, 8/ID 2, 11.4/ID $n$} {
+    \node[box, minimum width=20mm] at (\x,1.6) {\t};
+    \draw[stub] (\x,1.15) -- (\x,0);
+    \fill[bsteal] (\x,0) circle (2pt);
+  }
+  \draw[stub] (1.6,1.15) -- (1.6,0);
+  \fill[bsteal] (1.6,0) circle (2pt);
+  \node[box, draw=bsorange, text=bsorange, minimum height=6mm] at (0.2,-0.75) {$R_T$ 120\,$\Omega$};
+  \node[box, draw=bsorange, text=bsorange, minimum height=6mm] at (12.8,-0.75) {$R_T$ 120\,$\Omega$};
+  \node[font=\small, text=bsgray] at (6.5,-0.75) {\LL{trunk, daisy chain; biasing at one point}{dorsale in cascata; polarizzazione in un solo punto}};
+  \node[font=\footnotesize, text=bsgray, anchor=west] at (2.0,0.55) {\LL{short stub}{derivazione corta}};
+\end{tikzpicture}

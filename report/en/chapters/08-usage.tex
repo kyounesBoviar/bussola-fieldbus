@@ -1,0 +1,71 @@
+\chapter{Using Bussola}
+\label{ch:usage}
+
+\section{Building}
+
+Bussola needs only a C compiler. From the repository folder:
+
+\begin{lstlisting}[style=bssh]
+macOS     sh platform/macos/build.sh            (universal: add "universal")
+Linux     sh platform/linux/build.sh
+Windows   platform\windows\build.bat            (Visual Studio or MinGW-w64)
+Any       cmake -S . -B build/cmake && cmake --build build/cmake
+\end{lstlisting}
+
+Adding \code{test} to a build script also runs the tests. The program is
+\file{build/<os>/bussola}.
+
+\section{The home screen}
+
+The home screen lists the saved devices under test grouped by family, as the
+left bar of the interface prototype does; planned families are shown as such.
+
+\begin{lstlisting}[style=bssh]
+ Bussola 0.1.0 - bench tool for fieldbus devices                  macos arm64
+ Devices under test   (saved in ~/Library/Application Support/Bussola/devices)
+   Modbus
+    1  Bench board A            modbus-rtu   rs485-2w   /dev/cu.usbserial-X id 2
+   Serial terminal  (planned)
+ [number] open   n new   p ports   i identify   d <number> delete   h help   q quit
+\end{lstlisting}
+
+\section{Describing a device under test}
+
+\code{n} starts six steps (Figure~\ref{fig:flow}). Step 3 shows the drawing
+and limits of the chosen medium with their source; step 4 lists the ports
+found by discovery, with the reason when one cannot be used.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{\input{../common/figures/flow}}
+\caption{Steps that describe and save a device under test.}
+\label{fig:flow}
+\end{figure}
+
+\section{Console commands}
+
+\begin{table}[!h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Command & Effect \\
+\midrule
+\code{read <addr> [qty] [h|i]} & read registers with FC03 or FC04 \\
+\code{write <addr> <value>}, \code{writem <addr> <v>...} & FC06, FC16 \\
+\code{regs} & read the named register map, decoded with type, scale and unit; neighbouring registers merged into one request \\
+\code{addreg}, \code{delreg} & edit the register map \\
+\code{raw <hex>}, \code{rawx <hex>} & send unit and PDU with the check added, or bytes exactly as typed \\
+\code{scan [from] [to]} & list the unit addresses that answer \\
+\code{repeat <ms> <command>} & repeat until Enter \\
+\code{stats}, \code{trace on|off} & statistics; show every frame with its time \\
+\code{show}, \code{set <key> <value>}, \code{save} & settings of the device under test \\
+\code{topology}, \code{ports} & drawing and limits; port list \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Trying it without hardware}
+
+On macOS and Linux, \code{build/<os>/sim\_slave 2} starts a simulated Modbus
+RTU device with unit 2 on a pseudo-terminal and prints its name; choose that
+port in step 4. \code{sim\_slave 2 ascii} simulates an ASCII device.

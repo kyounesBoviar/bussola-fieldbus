@@ -1,0 +1,74 @@
+\chapter{Norme di codifica}
+\label{ch:coding}
+
+\section{Fonti e ruoli}
+
+\begin{table}[ht]
+\centering\small
+\caption{Fonti per la codifica.}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Fonte & Ruolo & Come si applica \\
+\midrule
+ISO/IEC 9899:1999 \cite{iso-c99} & il linguaggio & \code{-std=c99 -pedantic}; nessuna estensione del compilatore fuori da \file{platform/} \\
+MISRA C:2025 \cite{misra-c-2025} & prevenzione degli errori con un sottoinsieme più sicuro & regole obbligatorie sempre; le altre adattate; deroghe registrate \\
+SEI CERT C \cite{cert-c-2016} & sicurezza dei dati non fidati & ogni lunghezza verificata contro il limite della specifica prima di ogni indice \\
+Schreiner \cite{schreiner-1993} & struttura & interfacce come strutture di puntatori a funzione \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Perché un insieme di regole adattato}
+
+Applicare un'intera norma di codifica non è utile per definizione. Boogerd e
+Moonen hanno controllato circa quaranta versioni di un prodotto industriale
+in C embedded rispetto a MISRA C 2004 e hanno ricondotto le violazioni ai
+guasti corretti in seguito. Comparivano violazioni di 88 regole, ma solo 10
+di queste prevedevano i guasti meglio del caso, circa la metà non corrispondeva
+mai a un guasto, e le regole utili erano diverse da quelle del loro studio
+precedente su un altro progetto \cite{boogerd-2009,boogerd-2008}. Consigliano
+di partire da un insieme minimo e di aggiungere le regole che si dimostrano
+utili. Bagnara e colleghi descrivono MISRA C come prevenzione degli errori,
+non ricerca dei difetti, e una deroga come accettabile quando è necessaria e
+sicura e un revisore può esserne convinto \cite{bagnara-2018}. Bussola segue
+entrambe le indicazioni: le regole obbligatorie sempre, le altre dove
+prevengono guasti reali, e ogni deroga messa per iscritto.
+
+\section{Regole del codice}
+
+\begin{enumerate}
+  \item Tipi a larghezza fissa da \file{stdint.h} per ogni campo trasmesso.
+  \item Nessuna allocazione in \file{families/}, \file{core/codec},
+    \file{core/link} e nel percorso di una richiesta nella sessione; i buffer
+    di trama sono fissi.
+  \item Ogni funzione che può fallire restituisce 0 o un codice negativo
+    \code{BS\_E*}; non c'è una variabile di errore globale.
+  \item Gli avvisi \code{-Wall -Wextra -Wconversion} sono trattati come
+    errori; la versione 0.1.0 si compila senza avvisi con gcc, clang e
+    MinGW-w64.
+  \item Ogni regola di protocollo porta un commento con il suo paragrafo, per
+    esempio \code{/* Serial Line V1.02, 2.5.1 */}.
+  \item Ogni algoritmo con vettori pubblicati è provato su di essi.
+  \item I dati da un bus o da un file non sono fidati: le lunghezze sono
+    verificate, il lettore JSON ha limiti di dimensione, profondità e
+    stringhe, i numeri sono riportati nell'intervallo, i nomi dei file sono
+    ripuliti.
+  \item L'uscita della console è solo ASCII entro 78 colonne.
+\end{enumerate}
+
+\section{Dove si vede ogni regola nel codice}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Regola & Esempio \\
+\midrule
+Buffer fissi & \code{BS\_FRAME\_MAX} in \file{core/session/session.h} \\
+Codici di errore & \code{core/util/bs\_err.h} \\
+Commenti con paragrafo & intestazioni dei file in \file{families/modbus/*/} \\
+Dati non fidati & \file{core/registry/json.c}, \code{bs\_dut\_file\_name} \\
+Isolamento della piattaforma & solo \file{platform/*/} include intestazioni di sistema \\
+\bottomrule
+\end{tabularx}
+\end{table}

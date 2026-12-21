@@ -1,0 +1,138 @@
+\chapter{Rilevamento e piattaforme}
+\label{ch:discovery}
+
+Il rilevamento risponde a due domande, tenute nella propria cartella
+(\file{discovery/}) e separate dalle famiglie: quali porte esistono e si
+possono usare, e che cosa risponde su una porta. La prima non trasmette mai;
+la seconda trasmette solo su richiesta dell'utente.
+
+\section{Elenco delle porte}
+\textit{Codice: \file{discovery/ports.c}, \code{platform/*/enum\_*.c}.}
+
+Ogni piattaforma riempie la stessa struttura: percorso da aprire, etichetta
+breve, dettaglio (driver o nome stabile), se l'utente può aprirla ora, e se
+no, perché e cosa fare. La Tabella~\ref{tab:enum} mostra come si interroga
+ogni sistema.
+
+\begin{table}[ht]
+\centering\small
+\caption{Elenco delle porte per sistema operativo.}
+\label{tab:enum}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Sistema & Porte seriali & Interfacce di rete \\
+\midrule
+macOS & nodi call-out \file{/dev/cu.*}; Bluetooth e console di debug segnati come non utilizzabili & \code{getifaddrs} \\
+Linux & voci di \file{/sys/class/tty} con un dispositivo reale; ignorati gli slot UART sul bus platform \cite{pyserial-listports}; nome stabile da \file{/dev/serial/by-id}; accesso verificato & \code{getifaddrs} \\
+Windows & \code{QueryDosDevice} per COM1--COM255 \cite{ms-querydosdevice}; una breve apertura esclusiva dice se un altro programma tiene la porta & \code{GetAdaptersInfo} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Un adattatore Ethernet a coppia singola (T1L, T1S, T1M) compare come
+un'interfaccia di rete qualsiasi.
+
+\section{Identificare un dispositivo}
+\textit{Codice: \file{discovery/identify.c}.}
+
+L'identificazione prova le impostazioni seriali su una porta e invia, per ogni
+indirizzo di unità indicato dall'utente, una richiesta FC03 del registro 0.
+Qualsiasi risposta con CRC o LRC valido, comprese le eccezioni, dimostra le
+impostazioni. Prima vengono i valori predefiniti di Modbus (parità pari; 19200
+e 9600\,bit/s) \cite[\S2.5.1]{modbus-serial-2006}, poi altre velocità e parità
+comuni, RTU prima di ASCII; la ricerca si ferma alle prime impostazioni che
+rispondono, e Invio la interrompe in qualsiasi momento. Poiché trasmette,
+parte solo quando l'utente la avvia, sulla porta scelta dall'utente, con sole
+richieste di lettura.
+
+\section{Sicurezza per sistema operativo}
+\label{sec:security}
+
+Bussola non chiede mai diritti elevati, apre le porte in uso esclusivo,
+agisce solo come client TCP e tiene privati i file dei dispositivi. Il modo in
+cui ogni sistema lo ottiene è diverso, perché i modelli di sicurezza sono
+diversi.
+
+\subsection{macOS, Apple Silicon e Intel}
+\textit{Codice: \file{platform/macos/}.}
+\begin{itemize}
+  \item Si apre il nodo call-out \file{/dev/cu.*}, mai \file{/dev/tty.*}, che
+    attende il segnale di portante; un percorso \file{tty} viene rifiutato
+    indicando il nome \file{cu} corrispondente.
+  \item Uso esclusivo tramite \code{TIOCEXCL} e \code{flock}; chiusura
+    all'esecuzione, così nessun processo figlio eredita la porta.
+  \item I nodi seriali sono aperti all'utente collegato. Un adattatore USB il
+    cui driver è un'estensione di sistema o di driver va approvato una volta in
+    Impostazioni di Sistema, Privacy e sicurezza; Bussola lo segnala e non lo
+    aggira.
+  \item Una futura app in sandbox richiede l'entitlement per i dispositivi
+    seriali \cite{apple-serial-entitlement}; il programma console non è in
+    sandbox.
+  \item La cartella dei file dei dispositivi, con permessi 0700 e file
+    0600, è \cite{apple-fs-guide}:\\
+    \code{\textasciitilde/Library/Application Support/Bussola/devices}.
+  \item L'orologio usa \code{mach\_absolute\_time}, presente in ogni versione
+    di macOS; la funzione di orologio POSIX è comparsa solo in macOS 10.12.
+\end{itemize}
+
+\subsection{Linux}
+\textit{Codice: \file{platform/linux/}.}
+\begin{itemize}
+  \item \code{O\_NOCTTY | O\_CLOEXEC}, \code{TIOCEXCL} e \code{flock} per
+    l'uso esclusivo; un secondo programma riceve ``in uso''.
+  \item L'accesso viene dal gruppo del file di dispositivo (di solito
+    \code{dialout} o \code{uucp}); se l'accesso è negato il messaggio nomina
+    quel gruppo e indica di uscire e rientrare, mai di usare root.
+  \item Per le UART il cui driver lo supporta, l'impostazione
+    \code{rs485kernel} chiede al kernel di pilotare la linea di direzione
+    RS-485 \cite{linux-rs485}; la maggior parte degli adattatori USB commuta la
+    direzione in hardware.
+  \item I file dei dispositivi vanno in \code{\$XDG\_CONFIG\_HOME/bussola/devices},
+    in modo predefinito \code{\textasciitilde/.config/bussola/devices}
+    \cite{xdg-basedir}, permessi 0700 e 0600; i file sono elencati con
+    \code{lstat}, così collegamenti e cartelle vengono ignorati.
+\end{itemize}
+
+\subsection{Windows}
+\textit{Codice: \file{platform/windows/}.}
+\begin{itemize}
+  \item \code{CreateFile} con modalità di condivisione 0 dà l'uso esclusivo;
+    la forma \code{\textbackslash\textbackslash.\textbackslash COMn} è
+    necessaria da COM10 e valida per tutte \cite{ms-createfile-com}.
+  \item Le letture usano \code{COMMTIMEOUTS} con \code{ReadIntervalTimeout}
+    pari a \code{MAXDWORD} ed entrambi i timeout totali impostati, così una
+    lettura ritorna appena c'è un byte oppure allo scadere del tempo
+    \cite{ms-setcommtimeouts}.
+  \item Nessun diritto di amministratore: porte COM, \code{QueryDosDevice} e
+    \code{GetAdaptersInfo} sono disponibili a un utente standard.
+  \item I file dei dispositivi sono protetti dai diritti d'accesso del
+    profilo e la sostituzione usa \code{MoveFileEx} con scrittura diretta.
+    La cartella è:\\
+    \code{\%APPDATA\%\textbackslash Bussola\textbackslash devices}.
+  \item La versione si legge con \code{RtlGetVersion}, perché
+    \code{GetVersionEx} riporta Windows 8 ai programmi senza manifest sulle
+    versioni successive.
+\end{itemize}
+
+\section{Sistemi vecchi}
+\label{sec:old}
+
+Sul campo si lavora spesso con macchine vecchie. Bussola ha bisogno solo di un
+compilatore C99 e delle librerie del sistema, ed evita interfacce più recenti
+del suo bersaglio più vecchio (Tabella~\ref{tab:old}).
+
+\begin{table}[ht]
+\centering\small
+\caption{Sistemi più vecchi supportati dalla versione 0.1.0.}
+\label{tab:old}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Sistema & Scelte che lo mantengono funzionante \\
+\midrule
+macOS 10.13 (Intel), 11 (Apple Silicon) & \code{mach\_absolute\_time}; velocità termios standard; \code{kern.osproductversion} con ripiego su \code{uname}; opzione binario universale \\
+Windows 7 & \code{GetTickCount} con differenze sicure al ritorno a zero; \code{QueryDosDevice}, \code{GetAdaptersInfo}, \code{SHGetFolderPath}; Visual Studio 2015 o MinGW-w64 \\
+Linux & solo interfacce POSIX; nessuna libreria oltre la libreria C \\
+Console & solo ASCII entro 78 colonne, senza codici colore, così le vecchie console Windows mostrano la stessa schermata \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,129 @@
+\chapter{Discovery and platforms}
+\label{ch:discovery}
+
+Discovery answers two questions, kept in their own folder
+(\file{discovery/}) and apart from the families: which ports exist and may
+be used, and what answers on a port. The first never transmits; the second
+transmits only on the user's request.
+
+\section{Listing ports}
+\textit{Code: \file{discovery/ports.c}, \code{platform/*/enum\_*.c}.}
+
+Each platform fills the same structure: path to open, short label, detail
+(driver or stable name), whether this user may open it now, and if not, why
+and what to do. Table~\ref{tab:enum} shows how each system is asked.
+
+\begin{table}[ht]
+\centering\small
+\caption{Port listing per operating system.}
+\label{tab:enum}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+System & Serial ports & Network interfaces \\
+\midrule
+macOS & call-out nodes \file{/dev/cu.*}; Bluetooth and debug console marked not usable & \code{getifaddrs} \\
+Linux & \file{/sys/class/tty} entries backed by a device; legacy UART slots on the platform bus skipped \cite{pyserial-listports}; stable name from \file{/dev/serial/by-id}; access checked & \code{getifaddrs} \\
+Windows & \code{QueryDosDevice} for COM1--COM255 \cite{ms-querydosdevice}; a quick exclusive open tells if another program holds the port & \code{GetAdaptersInfo} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A single-pair Ethernet adapter (T1L, T1S, T1M) appears as a network interface
+like any other.
+
+\section{Identifying a device}
+\textit{Code: \file{discovery/identify.c}.}
+
+Identification tries serial settings on one port and sends, for each unit
+address the user gives, one FC03 request for register 0. Any reply with a
+valid CRC or LRC, an exception included, proves the settings. The Modbus
+defaults come first (even parity; 19200 and 9600\,bit/s)
+\cite[\S2.5.1]{modbus-serial-2006}, then other common speeds and parities,
+RTU before ASCII; the search stops at the first settings that answer, and
+Enter stops it at any time. Because it transmits, it runs only when the user
+starts it, on the port the user chose, with read requests only.
+
+\section{Security per operating system}
+\label{sec:security}
+
+Bussola never asks for elevated rights, opens ports for exclusive use, acts
+only as a TCP client, and keeps device files private. How each system
+achieves this differs, because their security models differ.
+
+\subsection{macOS, Apple Silicon and Intel}
+\textit{Code: \file{platform/macos/}.}
+\begin{itemize}
+  \item The call-out node \file{/dev/cu.*} is opened, never \file{/dev/tty.*},
+    which waits for carrier detect; a \file{tty} path is refused with the
+    matching \file{cu} name.
+  \item Exclusive use through \code{TIOCEXCL} and \code{flock};
+    close-on-exec so that no child process inherits the port.
+  \item Serial nodes are open to the logged-in user. A USB adapter whose
+    driver is a system or driver extension must be approved once in System
+    Settings, Privacy \& Security; Bussola reports this and does not bypass it.
+  \item A future sandboxed app needs the serial device entitlement
+    \cite{apple-serial-entitlement}; the console program is not sandboxed.
+  \item Device files go to \code{\textasciitilde/Library/Application Support/Bussola/devices}
+    \cite{apple-fs-guide}, folder mode 0700, files 0600.
+  \item The clock uses \code{mach\_absolute\_time}, which every macOS
+    release provides; the POSIX clock function appeared only in macOS 10.12.
+\end{itemize}
+
+\subsection{Linux}
+\textit{Code: \file{platform/linux/}.}
+\begin{itemize}
+  \item \code{O\_NOCTTY | O\_CLOEXEC}, \code{TIOCEXCL} and \code{flock} for
+    exclusive use; a second program gets ``in use''.
+  \item Access comes from the group of the device file (usually
+    \code{dialout} or \code{uucp}); when access is refused the message names
+    that group and says to log out and in, never to run as root.
+  \item For UARTs whose driver supports it, the device setting
+    \code{rs485kernel} asks the kernel to drive the RS-485 direction line
+    \cite{linux-rs485}; most USB adapters switch direction in hardware.
+  \item Device files, with modes 0700 and 0600, go to
+    \code{\$XDG\_CONFIG\_HOME/bussola/devices}, which is by default
+    \code{\textasciitilde/.config/bussola/devices} \cite{xdg-basedir}; files are listed with \code{lstat} so links and
+    folders are ignored.
+\end{itemize}
+
+\subsection{Windows}
+\textit{Code: \file{platform/windows/}.}
+\begin{itemize}
+  \item \code{CreateFile} with share mode 0 gives exclusive use; the
+    \code{\textbackslash\textbackslash.\textbackslash COMn} form is required
+    from COM10 and valid for all \cite{ms-createfile-com}.
+  \item Reads use \code{COMMTIMEOUTS} with \code{ReadIntervalTimeout} set to
+    \code{MAXDWORD} and both total read timeouts set, so that a read returns as
+    soon as one byte is there or after the timeout \cite{ms-setcommtimeouts}.
+  \item No administrator rights: COM ports, \code{QueryDosDevice} and
+    \code{GetAdaptersInfo} are available to a standard user.
+  \item Device files go to \code{\%APPDATA\%\textbackslash Bussola\textbackslash devices},
+    protected by the profile's own access rights; replacement uses
+    \code{MoveFileEx} with write-through.
+  \item The version is read with \code{RtlGetVersion}, because
+    \code{GetVersionEx} reports Windows 8 to programs without a manifest on
+    later releases.
+\end{itemize}
+
+\section{Old systems}
+\label{sec:old}
+
+People in the field often work on older machines. Bussola needs only a C99
+compiler and the system's own libraries, and avoids interfaces newer than its
+oldest target (Table~\ref{tab:old}).
+
+\begin{table}[ht]
+\centering\small
+\caption{Oldest systems targeted by version 0.1.0.}
+\label{tab:old}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+System & Choices that keep it working \\
+\midrule
+macOS 10.13 (Intel), 11 (Apple Silicon) & \code{mach\_absolute\_time}; standard termios speeds; \code{kern.osproductversion} with a \code{uname} fallback; universal binary option \\
+Windows 7 & \code{GetTickCount} with wrap-safe differences; \code{QueryDosDevice}, \code{GetAdaptersInfo}, \code{SHGetFolderPath}; Visual Studio 2015 or MinGW-w64 \\
+Linux & POSIX interfaces only; no library beyond the C library \\
+Consoles & plain ASCII within 78 columns, no colour codes, so old Windows consoles show the same screen \\
+\bottomrule
+\end{tabularx}
+\end{table}
