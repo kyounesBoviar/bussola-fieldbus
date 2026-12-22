@@ -1432,7 +1432,12 @@ static void cleanup(void)
 {
     gw_simple(&G.w, GW_QUIT);
     bs_plat_sleep_ms(50u);
-    snk_shutdown();
+    /* Our fonts live in our own atlas (G.atlas), so free that one.
+     * snk_shutdown() is not called: with no_default_font it clears
+     * sokol_nuklear's own atlas, which was never initialised, and Nuklear
+     * stops on an assertion. The process is ending; the system frees the
+     * rest of sokol_nuklear's memory and GPU objects with it. */
+    nk_font_atlas_clear(&G.atlas);
     sg_shutdown();
 }
 
