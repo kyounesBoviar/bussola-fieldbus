@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed: Bussola no longer quits with an error report when its window is
+  closed.
+- Fixed: "Check for updates" says plainly when no release exists yet,
+  instead of "the download failed".
+- The installer closes a running Bussola before replacing it.
+- README: the logo is readable on GitHub's dark theme.
+
 ## 0.2.0
 
 - Window program with the Bussola logo, for macOS (Apple Silicon) and

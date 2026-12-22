@@ -1,8 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/bussola-logo-dark.svg">
-    <img src="assets/logo/bussola-logo.svg" alt="Bussola, bench tool for fieldbus devices" width="560">
-  </picture>
+  <img src="assets/logo/bussola-logo.svg#gh-light-mode-only" alt="Bussola, bench tool for fieldbus devices" width="560">
+  <img src="assets/logo/bussola-logo-dark.svg#gh-dark-mode-only" alt="Bussola, bench tool for fieldbus devices" width="560">
 </p>
 
 # Bussola

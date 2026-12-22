@@ -6,6 +6,6 @@
  * together, then follow docs/RELEASING.md. */
 #define BUSSOLA_VERSION_MAJOR 0
 #define BUSSOLA_VERSION_MINOR 2
-#define BUSSOLA_VERSION_PATCH 0
-#define BUSSOLA_VERSION "0.2.0"
+#define BUSSOLA_VERSION_PATCH 1
+#define BUSSOLA_VERSION "0.2.1"
 #endif
